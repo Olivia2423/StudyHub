@@ -9,7 +9,8 @@ The README.md file needs to be updated to present basic information about the pr
 |------|--------|----------------|
 | Stebin George | sgeorge33@myseneca.ca | stebin1998 |
 | Olivia Christy Kuitchoua Kewang | okuitchoua-kewang@myseneca.ca | Olivia2423 |
-| Guiseppe Cosentino | gcosentino1@myseneca.ca | joeycose |
+| Giuseppe Cosentino | gcosentino1@myseneca.ca | joeycose |
+| Renata Toleugazina | rtoleugazina@myseneca.ca |  |
 
 
 
