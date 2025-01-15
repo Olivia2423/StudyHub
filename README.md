@@ -3,7 +3,16 @@
 ## Description
 The README.md file needs to be updated to present basic information about the project at a glance. The required sections for this document are:
 
-- A table presenting the students names, Github handles, email addresses (Seneca), and roles.
+# Team Members
+
+| Name | Email | Github Username |
+|------|--------|----------------|
+| Stebin George | sgeorge33@myseneca.ca | stebin1998 |
+| Olivia Christy Kuitchoua Kewang | okuitchoua-kewang@myseneca.ca | Olivia2423 |
+| Guiseppe Cosentino | gcosentino1@myseneca.ca | joeycose |
+
+
+
 - A brief description of the project, followed by a description of its most important features.
 - A preliminary list and description of the components that constitute its technological stack.
 
