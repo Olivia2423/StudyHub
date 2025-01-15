@@ -1,8 +1,5 @@
 # Group_06
 
-## Description
-The README.md file needs to be updated to present basic information about the project at a glance. The required sections for this document are:
-
 # Team Members
 
 | Name | Email | Github Username |
@@ -11,7 +8,6 @@ The README.md file needs to be updated to present basic information about the pr
 | Olivia Christy Kuitchoua Kewang | okuitchoua-kewang@myseneca.ca | Olivia2423 |
 | Giuseppe Cosentino | gcosentino1@myseneca.ca | joeycose |
 | Renata Toleugazina | rtoleugazina@myseneca.ca |  |
-
 
 
 ## Brief Description:
