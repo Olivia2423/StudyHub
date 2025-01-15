@@ -14,8 +14,32 @@ The README.md file needs to be updated to present basic information about the pr
 
 
 
-- A brief description of the project, followed by a description of its most important features.
-- A preliminary list and description of the components that constitute its technological stack.
+## Brief Description:
+- StudyHub is a platform that enables students to join or form study groups. Users will be able to find peers in their respective courses, form organizations or Study Hubs, and create schedules for potential meetups. This is an online collabaoration tool enabling students to achieve their highest potential within a course
+
+## Tech Stack
+### Frontend
+- React.js 
+- Material UI or Bootstrap 5
+
+### Backend
+- Node.js (package manager)
+- Express.js (routing)
+
+### Database
+- MongoDB
+
+### Authentication
+- JWT (JSON Web Tokens) or AWS Cognito
+
+### Deployment
+- Frontend: Netlify (free tier)
+- Backend: Render (free tier)
+- Database: MongoDB Atlas (free tier)
+
+### Version Control
+- Git & GitHub
+
 
 ## Acceptance Criteria
 - All required sections are present.
