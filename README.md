@@ -36,12 +36,6 @@
 ### Authentication
 - JWT (JSON Web Tokens) or AWS Cognito
 
-### Deployment
-- Frontend: Netlify (free tier)
-- Backend: Render (free tier)
-- Database: MongoDB Atlas (free tier)
-- CI/CD: GitHub Actions
-
 ### Version Control
 - Git & GitHub
 
@@ -70,4 +64,8 @@
 
 - **Error Handling**: Test for edge cases, such as invalid inputs, failed network requests, and incorrect data formats, to ensure the platform behaves gracefully in all situations.
 
+### Deployment
+- Frontend: Netlify (free tier)
+- Backend: Render (free tier)
+- Database: MongoDB Atlas (free tier)
 
