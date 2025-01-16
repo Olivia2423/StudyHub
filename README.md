@@ -50,7 +50,7 @@
 - The writing is clear and provides a clear introduction of the project.
 - The writing is free of typos and/or grammatical mistakes.
 
-### Usage
+## Usage
 - To use StudyHub, first sign up or log in to the platform using JWT or AWS Cognito authentication. Once logged in, you can search for or create a study group related to your course. After joining a group, you can view its members, activities, and upcoming study sessions. You can also create a schedule for a study session and invite peers to join. During the study sessions, group members can collaborate by sharing resources, notes, or simply discussing course-related topics to help each other succeed.
 
 ## Testing Criteria
@@ -64,7 +64,7 @@
 
 - **Error Handling**: Test for edge cases, such as invalid inputs, failed network requests, and incorrect data formats, to ensure the platform behaves gracefully in all situations.
 
-### Deployment
+## Deployment
 - Frontend: Netlify (free tier)
 - Backend: Render (free tier)
 - Database: MongoDB Atlas (free tier)
