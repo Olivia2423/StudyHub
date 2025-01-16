@@ -11,9 +11,17 @@
 
 
 ## Brief Description:
-- StudyHub is a platform that enables students to join or form study groups. Users will be able to find peers in their respective courses, form organizations or Study Hubs, and create schedules for potential meetups. This is an online collabaoration tool enabling students to achieve their highest potential within a course.
+- StudyHub is an onlince platform that enables students to join or form study groups. Users will be able to find peers in their respective courses, form organizations or Study Hubs, and create schedules for potential meetups. This is an online collabaoration tool enabling students to achieve their highest potential within a course.
 
-## Tech Stack
+## Key Features
+- Create and join course-specific study groups
+- Schedule and manage study sessions
+- Form academic organizations and  study hubs
+- Real-time collaboration tools
+- Course material sharing
+- Progress tracking and analytics
+
+## Technology Stack
 ### Frontend
 - React.js 
 - Material UI or Bootstrap 5
@@ -32,10 +40,16 @@
 - Frontend: Netlify (free tier)
 - Backend: Render (free tier)
 - Database: MongoDB Atlas (free tier)
+- CI/CD: GitHub Actions
 
 ### Version Control
 - Git & GitHub
 
+##Setup
+###Prerequisites
+- Node.js (v14 or higher)
+- MongoDB account (for Atlas)
+- Acode editor like VSCode
 
 ## Acceptance Criteria
 - All required sections are present.
