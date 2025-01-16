@@ -45,8 +45,8 @@
 ### Version Control
 - Git & GitHub
 
-##Setup
-###Prerequisites
+## Setup
+### Prerequisites
 - Node.js (v14 or higher)
 - MongoDB account (for Atlas)
 - Acode editor like VSCode
