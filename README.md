@@ -7,7 +7,7 @@
 | Stebin George | sgeorge33@myseneca.ca | stebin1998 |
 | Olivia Christy Kuitchoua Kewang | okuitchoua-kewang@myseneca.ca | Olivia2423 |
 | Giuseppe Cosentino | gcosentino1@myseneca.ca | joeycose |
-| Renata Toleugazina | rtoleugazina@myseneca.ca |  |
+| Renata Toleugazina | rtoleugazina@myseneca.ca | rtlgzn |
 
 
 ## Brief Description:
