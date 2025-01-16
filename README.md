@@ -57,6 +57,22 @@
 - The writing is free of typos and/or grammatical mistakes.
 
 ### Usage
-To use StudyHub, first sign up or log in to the platform using JWT or AWS Cognito authentication. Once logged in, you can search for or create a study group related to your course. After joining a group, you can view its members, activities, and upcoming study sessions. You can also create a schedule for a study session and invite peers to join. During the study sessions, group members can collaborate by sharing resources, notes, or simply discussing course-related topics to help each other succeed.
+- To use StudyHub, first sign up or log in to the platform using JWT or AWS Cognito authentication. Once logged in, you can search for or create a study group related to your course. After joining a group, you can view its members, activities, and upcoming study sessions. You can also create a schedule for a study session and invite peers to join. During the study sessions, group members can collaborate by sharing resources, notes, or simply discussing course-related topics to help each other succeed.
 
 ## Testing Criteria
+Here’s a draft for the **Testing Criteria** section:
+
+---
+
+## Testing Criteria
+- **Frontend Testing**: Ensure that the React components are functioning correctly by writing unit tests with Jest or React Testing Library. Verify that user interactions such as signing up, logging in, creating/joining study groups, and scheduling meetups work as expected.
+  
+- **Backend Testing**: Implement unit and integration tests for the backend APIs using testing frameworks like Mocha or Chai. Tests should cover endpoints for user authentication, study group creation, joining groups, managing schedules, and handling database interactions.
+
+- **End-to-End Testing**: Perform end-to-end tests to ensure the full workflow of the application is working as expected. This includes creating a study group, joining it, scheduling a meetup, and collaborating during the study session. Tools like Cypress or Selenium can be used for this.
+
+- **Test Coverage**: Ensure sufficient test coverage for all critical features. Aim for high coverage to minimize bugs and ensure reliability.
+
+- **Error Handling**: Test for edge cases, such as invalid inputs, failed network requests, and incorrect data formats, to ensure the platform behaves gracefully in all situations.
+
+
