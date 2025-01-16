@@ -45,24 +45,70 @@
 - MongoDB account (for Atlas)
 - Acode editor like VSCode
 
-## Acceptance Criteria
-- All required sections are present.
-- The writing is clear and provides a clear introduction of the project.
-- The writing is free of typos and/or grammatical mistakes.
+
+
+# StudyHub - Acceptance Criteria
+
+## User Registration & Authentication
+- Users must be able to create an account using email and password
+- Users must be able to login securely using their credentials
+- Users must be able to log out of their account
+- Users must be able to recover/reset their password
+- Users must have a profile with basic academic information
+
+## Study Group Management
+- Users must be able to create a new study group
+- Users must be able to specify course/subject for the study group
+- Users must be able to set a maximum number of participants
+- Users must be able to search for existing study groups
+- Users must be able to join/leave study groups
+- Group creators must be able to manage group members
+
+## Scheduling
+- Users must be able to create study sessions with date and time
+- Users must be able to set session location (online/physical)
+- Users must be able to view all upcoming study sessions
+- Users must receive notifications for scheduled sessions
+- Users must be able to RSVP to study sessions
+
+## Group Interaction
+- Users must be able to post messages in group discussion board
+- Users must be able to share basic study resources
+- Users must be able to view group member profiles
+- Users must be able to see who's currently active in the group
+
+## User Interface
+- Application must be responsive on both desktop and mobile devices
+- Application must have intuitive navigation
+- Application must have consistent styling throughout
+- Application must display appropriate loading states
+- Application must handle and display errors appropriately
+
+## Security
+- All passwords must be securely hashed
+- User sessions must be properly managed
+- Private group data must only be accessible to group members
+- API endpoints must be properly secured
+- Form inputs must be validated and sanitized
+
+## Performance
+- Pages must load within 3 seconds
+- Database queries must be optimized
+- Application must handle multiple concurrent users
+- Application must maintain responsiveness under load
+
+## Technical Requirements
+- Must be built using the MERN stack
+- Must use responsive design principles
+- Must follow proper coding standards and conventions
+- Must include proper error handling
+- Must be properly documented
 
 ## Usage
 - To use StudyHub, first sign up or log in to the platform using JWT or AWS Cognito authentication. Once logged in, you can search for or create a study group related to your course. After joining a group, you can view its members, activities, and upcoming study sessions. You can also create a schedule for a study session and invite peers to join. During the study sessions, group members can collaborate by sharing resources, notes, or simply discussing course-related topics to help each other succeed.
 
 ## Testing Criteria
-- **Frontend Testing**: Ensure that the React components are functioning correctly by writing unit tests with Jest or React Testing Library. Verify that user interactions such as signing up, logging in, creating/joining study groups, and scheduling meetups work as expected.
-  
-- **Backend Testing**: Implement unit and integration tests for the backend APIs using testing frameworks like Mocha or Chai. Tests should cover endpoints for user authentication, study group creation, joining groups, managing schedules, and handling database interactions.
-
-- **End-to-End Testing**: Perform end-to-end tests to ensure the full workflow of the application is working as expected. This includes creating a study group, joining it, scheduling a meetup, and collaborating during the study session. Tools like Cypress or Selenium can be used for this.
-
-- **Test Coverage**: Ensure sufficient test coverage for all critical features. Aim for high coverage to minimize bugs and ensure reliability.
-
-- **Error Handling**: Test for edge cases, such as invalid inputs, failed network requests, and incorrect data formats, to ensure the platform behaves gracefully in all situations.
+- Not Applicable Yet. 
 
 ## Deployment
 - Frontend: Netlify (free tier)
