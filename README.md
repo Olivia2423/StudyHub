@@ -11,6 +11,8 @@
 
 
 ## Brief Description:
+**StudyHub** is an online collaboration platform designed to enhance academic success by enabling students to join or form course-specific study groups. The platform facilitates seamless collaboration through features such as scheduling study sessions, sharing course materials, and real-time interaction tools.
+
 ### Detailed Features
 - **Study Group Management**: 
   - Create or join study groups tailored to specific courses.
