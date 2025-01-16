@@ -11,7 +11,22 @@
 
 
 ## Brief Description:
-- StudyHub is an onlince platform that enables students to join or form study groups. Users will be able to find peers in their respective courses, form organizations or Study Hubs, and create schedules for potential meetups. This is an online collabaoration tool enabling students to achieve their highest potential within a course.
+### Detailed Features
+- **Study Group Management**: 
+  - Create or join study groups tailored to specific courses.
+  - Manage group members and set participation limits.
+- **Scheduling Tools**: 
+  - Schedule study sessions with details such as date, time, and location (online or in-person).
+  - Receive timely notifications for upcoming sessions.
+- **Real-Time Collaboration**: 
+  - Engage with group members through discussion boards.
+  - Share study resources and view active participants in real time.
+- **Course Material Sharing**: 
+  - Upload and access shared notes and learning resources to support group study.
+- **Progress Tracking and Analytics**: 
+  - Monitor your study habits and participation within groups to improve academic outcomes.
+- **Responsive Design**: 
+  - A user-friendly interface optimized for both desktop and mobile devices.
 
 ## Key Features
 - Create and join course-specific study groups
@@ -22,28 +37,28 @@
 - Progress tracking and analytics
 
 ## Technology Stack
-### Frontend
-- React.js 
-- Material UI or Bootstrap 5
+**Frontend**:
+- **React.js**: Dynamic and responsive UI development.
+- **Material UI or Bootstrap 5**: Styling and component design for a consistent user experience.
 
-### Backend
-- Node.js (package manager)
-- Express.js (routing)
+**Backend**:
+- **Node.js**: JavaScript runtime environment for server-side logic.
+- **Express.js**: Web application framework for routing and middleware.
 
-### Database
-- MongoDB
+**Database**:
+- **MongoDB Atlas**: Cloud-based NoSQL database for flexible and scalable data storage.
 
-### Authentication
-- JWT (JSON Web Tokens) or AWS Cognito
+**Authentication**:
+- **JWT (JSON Web Tokens)**: Secure user authentication.
+- **AWS Cognito (optional)**: Managed authentication services for enhanced security.
 
-### Version Control
-- Git & GitHub
+**Version Control**:
+- **Git & GitHub**: Collaborative version control for efficient project management.
 
-## Setup
-### Prerequisites
-- Node.js (v14 or higher)
-- MongoDB account (for Atlas)
-- Acode editor like VSCode
+**Deployment**:
+- **Frontend**: Deployed via Netlify (free tier).
+- **Backend**: Deployed via Render (free tier).
+- **Database**: Hosted on MongoDB Atlas (free tier).
 
 
 
