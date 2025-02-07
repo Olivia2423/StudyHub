@@ -81,6 +81,7 @@ A bug fix is considered done when:
 - Performance tests pass
 - Security tests pass
 - Accessibility tests pass
+- Ensure responsiveness across different screen sizes
 
 ## Security Requirements
 - Authentication is properly implemented
@@ -89,7 +90,8 @@ A bug fix is considered done when:
 - XSS prevention implemented
 - CSRF protection in place
 - Secure headers are configured correctly
-- Security best practices followed
+- Run security scans before deployment
+- Ensure no high-risk dependencies in package.json/pip
 - No critical vulnerabilities present
 
 ## Deployment Checklist
