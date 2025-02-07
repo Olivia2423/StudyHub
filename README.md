@@ -41,7 +41,7 @@
 ## Technology Stack
 **Frontend**:
 - **React.js**: Dynamic and responsive UI development.
-- **Material UI or Bootstrap 5**: Styling and component design for a consistent user experience.
+- **Tailwind**: Styling and component design for a consistent user experience.
 
 **Backend**:
 - **Node.js**: JavaScript runtime environment for server-side logic.
