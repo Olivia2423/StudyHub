@@ -59,7 +59,7 @@
 
 **Deployment**:
 - **Frontend**: Deployed via Netlify (free tier).
-- **Backend**: Deployed via Render (free tier).
+- **Backend**: Deployed via Vercel (free tier).
 - **Database**: Hosted on MongoDB Atlas (free tier).
 
 
