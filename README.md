@@ -58,8 +58,8 @@
 - **Git & GitHub**: Collaborative version control for efficient project management.
 
 **Deployment**:
-- **Frontend**: Deployed via Netlify (free tier).
-- **Backend**: Deployed via Vercel (free tier).
+- **Frontend**: Deployed via Vercel (free tier).
+- **Backend**: Deployed via Render (free tier).
 - **Database**: Hosted on MongoDB Atlas (free tier).
 
 
