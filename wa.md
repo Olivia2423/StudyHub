@@ -15,7 +15,7 @@
 
 ## Communication
 ### Primary Channels
-- Team collaboration: [Platform, e.g., Discord, Slack]
+- Team collaboration: [Platform, e.g., Teams, Discord, Slack]
 - Video meetings: [Platform, e.g., Zoom, Google Meet]
 - Code review discussions: GitHub PR comments
 - Emergency contact: [Email, Teams]
@@ -26,11 +26,16 @@
 - Emergency issues: Within 1 hour during work hours
 
 ## Role Assignments
-- Project Manager: [Not Assigned]
-- Technical Lead: [Not Assigned]
-- Frontend Lead: [Not Assigned]
-- Backend Lead: [Not Assigned]
-- Documentation Lead: [Not Assigned]
+- Project Manager: Responsible for sprint planning, ensuring tasks are well-defined, and maintaining timelines
+- Technical Lead: Ensures that the technical aspects of the project meet quality standardsa and reviews the code
+- Frontend Lead: Oversees the user interface design and ensures accessibility, responsiveness, and usability
+- Backend Lead: Handles database design, API developemtn, and server-side logic
+- Documentation Lead: Makes sure each updates made are documented and associated to a PR
+
+## Escalation Process
+- First Level: Team members should discuss issues directly with each other and attempt to resolve them
+- Second Level: If unresolved, the team lead should be contacted to mediate.
+- Final Level: If further escalation is needed, the issue will be taken to the instructor
 
 ## Development Practices
 ### Git Workflow
@@ -49,8 +54,8 @@
 
 ### Task Management
 - Use GitHub Projects for task tracking
-- Update task status daily
-- Add detailed descriptions and acceptance criteria
+- Update task status daily to reflect progress
+- Add detailed descriptions and acceptance criteria for each task
 - Link PRs to respective issues
 
 ## Quality Standards
@@ -68,6 +73,6 @@
 
 ## Agreement Updates
 - Review working agreement monthly
-- Any team member can propose changes
-- Changes require unanimous approval
+- Any team member can propose updates to the working agreement
+- Changes require unanimous approval from all team members
 - Keep change log in document
