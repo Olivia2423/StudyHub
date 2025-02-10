@@ -1,30 +1,27 @@
-require('dotenv').config();  // Load environment variables
 const express = require('express');
-const mongoose = require('mongoose');
 const cors = require('cors');
+require('dotenv').config();
 
+// Import routes
+const authRoutes = require('./routes/authRoutes');
+const groupRoutes = require('./routes/groupRoutes');
+const sessionRoutes = require('./routes/sessionRoutes');
+
+// Initialize app
 const app = express();
-app.use(express.json()); // Enable JSON parsing
-app.use(cors()); // Enable CORS for API requests
 
-// 📌 Import the Study Groups Route
-const studyGroupRoutes = require('./routes/studyGroups');
+// Middleware
+app.use(cors());
+app.use(express.json()); // Parse JSON bodies
 
-// 📌 Use the Route with a Base Path
-app.use('/api/study-groups', studyGroupRoutes);
+// Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/groups', groupRoutes);
+app.use('/api/sessions', sessionRoutes);
 
-// 📌 Connect to MongoDB Atlas (Removed deprecated options)
-mongoose.connect(process.env.MONGO_URI)
-  .then(() => console.log('✅ MongoDB Connected Successfully'))
-  .catch(err => console.error('❌ MongoDB Connection Error:', err));
-
-// 📌 Basic API Check Route
-app.get('/', (req, res) => {
-  res.send('StudyHub Backend is Running');
+// Start server
+const port = process.env.PORT || 5000;
+app.listen(port, () => {
+  console.log(`Server running on port ${port}`);
 });
-
-// 📌 Fix "Port Already in Use" Issue by Using a Dynamic Port
-const PORT = process.env.PORT || 5001;  // Change to 5001 if 5000 is in use
-app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
-
 
