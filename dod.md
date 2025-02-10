@@ -1,7 +1,20 @@
 # StudyHub - Definition of Done
 
 ## Overview
-This document defines the criteria that must be met for any work item to be considered complete in the StudyHub project. All team members must adhere to these requirements to maintain project quality, consistency, and continuous improvement.
+
+StudyHub is an innovative online platform designed to enhance the academic experience by providing a collaborative environment where students can connect, collaborate, and succeed together. The primary goal of StudyHub is to make learning more interactive, accessible, and effective through its intuitive set of features tailored for students' academic needs.
+
+At its core, StudyHub focuses on creating or joining study groups that are specific to the courses students are taking. These groups offer a space for peers to engage in discussions, share resources, and work together on projects or exam preparation. The platform includes several advanced features to ensure that collaboration is smooth and productive, such as real-time chat, resource sharing, scheduling study sessions, and tracking academic progress.
+
+The platform is designed with the user experience in mind, ensuring that it is easy to navigate and is accessible on both desktop and mobile devices. It provides a user-friendly interface for students to manage their study sessions, set goals, and track their study habits to improve their academic performance. Additionally, StudyHub supports both in-person and online study sessions, making it versatile for different learning environments.
+
+Key features such as real-time collaboration, course material sharing, and progress tracking help students stay organized and motivated. Whether it's finding study partners, scheduling a study session, or accessing important study materials, StudyHub provides an all-in-one solution for students looking to improve their learning experience.
+
+This platform is being developed using the MERN stack (MongoDB, Express.js, React.js, Node.js) for a seamless and efficient full-stack development experience. The focus is on scalability, security, and performance, ensuring that StudyHub can handle increasing numbers of users and provide a smooth experience even under heavy loads.
+
+Overall, StudyHub aims to bridge the gap between traditional learning methods and modern collaborative technologies, making academic success more accessible to students worldwide.
+
+
 
 ## General Requirements
 A work item is considered done when:
