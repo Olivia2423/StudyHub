@@ -2,10 +2,13 @@
 # StudyHub - Team Working Agreement
 
 ## Team Members
-- Stebin George (sgeorge33@myseneca.ca)
-- Olivia Christy Kuitchoua Kewang (okuitchoua-kewang@myseneca.ca)
-- Giuseppe Cosentino (gcosentino1@myseneca.ca)
-- Renata Toleugazina (rtoleugazina@myseneca.ca)
+
+| Name                            | Email                                      | GitHub Username |
+| ------------------------------- | ------------------------------------------ | --------------- |
+| Stebin George                   | sgeorge33@myseneca.ca                      | stebin1998      |
+| Olivia Christy Kuitchoua Kewang  | okuitchoua-kewang@myseneca.ca              | Olivia2423      |
+| Giuseppe Cosentino              | gcosentino1@myseneca.ca                    | joeycose        |
+| Renata Toleugazina              | rtoleugazina@myseneca.ca                   | rtlgzn          |
 
 ## Meeting Schedule
 - Regular team meetings: 
