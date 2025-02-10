@@ -11,17 +11,18 @@
 | Renata Toleugazina              | rtoleugazina@myseneca.ca                   | rtlgzn          |
 
 ## Meeting Schedule
-- Regular team meetings: 
-- Stand-up meetings: 
-- Sprint planning: 
-- Sprint retrospectives:
+
+- **Regular team meetings:** Weekly on Friday at 8:50 AM
+- **Stand-up meetings:** Teams
+- **Sprint planning:** Bi-weekly before each sprint cycle
+- **Sprint retrospectives:** After each sprint to discuss improvements
 
 ## Communication
-### Primary Channels
-- Team collaboration: [Platform, e.g., Teams, Discord, Slack]
-- Video meetings: [Platform, e.g., Zoom, Google Meet]
-- Code review discussions: GitHub PR comments
-- Emergency contact: [Email, Teams]
+
+- **Team collaboration:** Teams
+- **Video meetings:** Teams
+- **Code review discussions:** GitHub PR comments
+- **Emergency contact:** Teams
 
 ### Response Expectations
 - During work hours (9 AM - 5 PM EST): Within 2 hours
@@ -62,20 +63,19 @@
 - Link PRs to respective issues
 
 ## Quality Standards
-- All code must follow established style guide
-- Unit tests required for new features
-- Documentation required for all APIs
-- Performance metrics must meet project requirements
-- Security best practices must be followed
+- Discuss the issue directly with involved parties.
+- If unresolved, escalate to the team lead.
+- If still unresolved, escalate to the project advisor.
+- Document decisions and outcomes.
 
 ## Conflict Resolution
-1. Discuss issue directly with involved parties
-2. If unresolved, escalate to team lead
-3. If still unresolved, escalate to project advisor
-4. Document decisions and outcomes
+1. Each team member is expected to contribute equally to coding, documentation, and testing.
+2. Code reviews should be completed within 24 hours of submission.
+3. Meetings should begin with a brief recap of the previous discussion and progress updates.
+4. Constructive feedback is encouraged, and all concerns should be addressed professionally.
 
 ## Agreement Updates
 - Review working agreement monthly
 - Any team member can propose updates to the working agreement
 - Changes require unanimous approval from all team members
-- Keep change log in document
+- A change log will be maintained within this document
