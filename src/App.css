@@ -1,3 +1,9 @@
+body {
+  margin: 0;
+  font-family: 'Roboto', sans-serif; /* Use a modern font */
+  background-color: #f4f4f4; /* Light background for the entire site */
+}
+
 .App {
   text-align: center;
 }
@@ -28,11 +34,150 @@
   color: #61dafb;
 }
 
+.navbar-custom {
+  background-color: #1c1c1c; /* Dark navbar */
+  border-bottom: 2px solid #007bff; /* Accent color */
+}
+
+.navbar-brand, .nav-link {
+  color: #ffffff; /* White text for navbar */
+}
+
+.nav-link:hover {
+  color: #007bff; /* Accent color on hover */
+}
+
+.home-container, .about-container {
+  padding: 50px 20px;
+  background-color: #ffffff; /* White background for sections */
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  margin: 20px 0; /* Add margin for spacing */
+}
+
+.hero-section {
+  background: linear-gradient(to right, #007bff, #00c6ff); /* Gradient background */
+  color: white;
+  padding: 100px 20px;
+  border-radius: 8px;
+}
+
+.hero-section h1 {
+  font-size: 2.5rem;
+  color: #ffffff; /* White text for hero section */
+}
+
+.hero-section p {
+  font-size: 1.2rem;
+  color: #ffffff; /* White text for hero section */
+  margin-bottom: 20px;
+}
+
+.features-section, .about-content {
+  margin-top: 30px;
+}
+
+.features-section {
+  background-color: #ffffff; /* White background for features section */
+  padding: 40px 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.features-section h2 {
+  margin-bottom: 30px;
+  color: #333;
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 20px;
+}
+
+.feature-card {
+  background-color: #f1f1f1; /* Light gray background for feature cards */
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.1);
+  transition: transform 0.3s, box-shadow 0.3s; /* Smooth transition */
+}
+
+.feature-card:hover {
+  transform: translateY(-5px); /* Lift effect on hover */
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2); /* Enhanced shadow on hover */
+}
+
+.feature-card h3 {
+  color: #007bff; /* Brand color */
+}
+
+.feature-card p {
+  color: #555;
+}
+
+.about-container {
+  padding: 50px 20px;
+  background-color: #f8f9fa; /* Light background for the about page */
+}
+
+.about-hero {
+  text-align: center;
+  margin-bottom: 50px;
+}
+
+.about-hero h1 {
+  font-size: 2.5rem;
+  color: #007bff; /* Brand color */
+}
+
+.about-content h2 {
+  color: #007bff; /* Brand color */
+}
+
+.shadow-sm {
+  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important; /* Subtle shadow effect */
+}
+
+.dashboard-container {
+  padding: 50px 20px;
+  background-color: #ffffff; /* White background for the dashboard */
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  margin: 20px 0; /* Add margin for spacing */
+}
+
+.dashboard-container h1 {
+  color: #007bff; /* Brand color */
+}
+
+.dashboard-container p {
+  color: #555; /* Darker text for description */
+}
+
+.study-group-card, .create-group-card {
+  margin-bottom: 20px; /* Space between cards */
+  border-radius: 8px; /* Rounded corners */
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.1); /* Subtle shadow */
+  transition: box-shadow 0.3s; /* Smooth transition for hover effect */
+}
+
+.study-group-card:hover, .create-group-card:hover {
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2); /* Enhanced shadow on hover */
+}
+
+.group-item {
+  display: flex;
+  justify-content: space-between; /* Space between group name and button */
+  align-items: center; /* Center items vertically */
+}
+
+.group-item button {
+  margin-left: 10px; /* Space between group name and button */
+}
+
 @keyframes App-logo-spin {
   from {
     transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
   }
 }
