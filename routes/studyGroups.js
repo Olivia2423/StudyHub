@@ -1,12 +1,32 @@
 const express = require('express');
 const router = express.Router();
 const StudyGroup = require('../models/StudyGroup');
+const auth = require('../middleware/auth');
+
+// Get all study groups
+router.get('/', auth, async (req, res) => {
+  try {
+    const groups = await StudyGroup.find()
+      .populate('creator', 'name')
+      .populate('members', 'name');
+    res.json(groups);
+  } catch (error) {
+    res.status(500).json({ error: 'Error fetching study groups' });
+  }
+});
 
 // Create a new study group
-router.post('/create', async (req, res) => {
+router.post('/create', auth, async (req, res) => {
   try {
-    const { name, course, members } = req.body;
-    const newGroup = new StudyGroup({ name, course, members });
+    const { name, course, maxParticipants, description } = req.body;
+    const newGroup = new StudyGroup({
+      name,
+      course,
+      creator: req.user.userId,
+      maxParticipants,
+      description,
+      members: [req.user.userId]
+    });
     await newGroup.save();
     res.status(201).json(newGroup);
   } catch (error) {
@@ -14,35 +34,24 @@ router.post('/create', async (req, res) => {
   }
 });
 
-// Get all study groups
-router.get('/', async (req, res) => {
+// Join a study group
+router.post('/:groupId/join', auth, async (req, res) => {
   try {
-    const groups = await StudyGroup.find();
-    res.status(200).json(groups);
+    const group = await StudyGroup.findById(req.params.groupId);
+    if (!group) {
+      return res.status(404).json({ error: 'Group not found' });
+    }
+    
+    if (group.members.includes(req.user.userId)) {
+      return res.status(400).json({ error: 'Already a member' });
+    }
+    
+    group.members.push(req.user.userId);
+    await group.save();
+    res.json(group);
   } catch (error) {
-    res.status(500).json({ error: 'Error fetching study groups' });
-  }
-});
-
-// Update a study group
-router.put('/update/:id', async (req, res) => {
-  try {
-    const updatedGroup = await StudyGroup.findByIdAndUpdate(req.params.id, req.body, { new: true });
-    res.status(200).json(updatedGroup);
-  } catch (error) {
-    res.status(500).json({ error: 'Error updating study group' });
-  }
-});
-
-// Delete a study group
-router.delete('/delete/:id', async (req, res) => {
-  try {
-    await StudyGroup.findByIdAndDelete(req.params.id);
-    res.status(200).json({ message: 'Study group deleted' });
-  } catch (error) {
-    res.status(500).json({ error: 'Error deleting study group' });
+    res.status(500).json({ error: 'Error joining group' });
   }
 });
 
 module.exports = router;
-
