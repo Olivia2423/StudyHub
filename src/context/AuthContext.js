@@ -17,6 +17,11 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
+  // In the return statement of AuthProvider
+if (loading) {
+  return <div>Loading...</div>;
+}
+
   const checkAuthStatus = async () => {
     try {
       const response = await axios.get('/api/auth/verify');

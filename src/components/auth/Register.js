@@ -35,6 +35,8 @@ function Register() {
       navigate('/dashboard');
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to create an account');
+      console.error(err.response); // Log the full error response
+
     }
     setLoading(false);
   };
