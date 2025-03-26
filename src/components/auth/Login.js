@@ -59,6 +59,9 @@ function Login() {
           <div className="w-100 text-center mt-3">
             Don't have an account? <Link to="/register">Sign Up</Link>
           </div>
+          <div className="w-100 text-center mt-3">
+            Forgot your password? <Link to="/reset">Reset Password</Link>
+          </div>
         </Card.Body>
       </Card>
     </div>

@@ -6,6 +6,7 @@ import About from './components/About';
 import Dashboard from './components/Dashboard';
 import Login from './components/auth/Login';
 import Register from './components/auth/Register';
+import ForgotPassword from './components/auth/ForgotPassword';
 import './App.css'; // Import custom CSS for additional styling
 import { AuthProvider, useAuth } from './context/AuthContext';
 import ProtectedRoute from './components/auth/ProtectedRoutes';
@@ -61,6 +62,7 @@ function AppContent() {
           />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/reset" element={<ForgotPassword />} />
         </Routes>
       </div>
     </Router>
