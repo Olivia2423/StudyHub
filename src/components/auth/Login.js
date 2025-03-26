@@ -17,7 +17,7 @@ function Login() {
     try {
       setError('');
       setLoading(true);
-      const response = await axios.post('/api/auth/login', { email, password });
+      const response = await axios.post('/auth/login', { email, password });
       localStorage.setItem('token', response.data.token);
       setCurrentUser(response.data.user);
       navigate('/dashboard');

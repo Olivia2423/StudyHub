@@ -6,7 +6,15 @@ const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
-
+  const checkAuthStatus = async () => {
+    try {
+      const response = await axios.get('/api/auth/verify');
+      setCurrentUser(response.data);
+    } catch (error) {
+      localStorage.removeItem('token');
+    }
+    setLoading(false);
+  };
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (token) {
@@ -22,15 +30,7 @@ if (loading) {
   return <div>Loading...</div>;
 }
 
-  const checkAuthStatus = async () => {
-    try {
-      const response = await axios.get('/api/auth/verify');
-      setCurrentUser(response.data);
-    } catch (error) {
-      localStorage.removeItem('token');
-    }
-    setLoading(false);
-  };
+  
 
   const logout = () => {
     localStorage.removeItem('token');

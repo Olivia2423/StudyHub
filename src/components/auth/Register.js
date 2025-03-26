@@ -24,7 +24,7 @@ function Register() {
     try {
       setError('');
       setLoading(true);
-      const response = await axios.post('/api/auth/register', {
+      const response = await axios.post('/auth/register', {
         email,
         password,
         name
