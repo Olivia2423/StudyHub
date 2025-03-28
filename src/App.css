@@ -139,7 +139,7 @@ body {
   box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important; /* Subtle shadow effect */
 }
 
-.dashboard-container {
+.Dashboard-container {
   padding: 50px 20px;
   background-color: #ffffff; /* White background for the dashboard */
   border-radius: 8px;
@@ -147,11 +147,11 @@ body {
   margin: 20px 0; /* Add margin for spacing */
 }
 
-.dashboard-container h1 {
+.Dashboard-container h1 {
   color: #007bff; /* Brand color */
 }
 
-.dashboard-container p {
+.Dashboard-container p {
   color: #555; /* Darker text for description */
 }
 
@@ -179,5 +179,132 @@ body {
 @keyframes App-logo-spin {
   from {
     transform: rotate(0deg);
+  }
+}
+
+.dashboard {
+  font-family: 'Arial', sans-serif;
+  background-color: #f4f7fa;
+  padding: 2rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+h1 {
+  color: #007bff; /* Brand color */
+  text-align: center;
+  margin-bottom: 1rem;
+}
+
+.description {
+  color: #7f8c8d;
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.dashboard-content {
+  display: flex;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.group-list, .create-group {
+  background-color: #ffffff;
+  padding: 1.5rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  width: 45%;
+}
+
+.group-list h2, .create-group h2 {
+  color: #34495e;
+  margin-bottom: 1rem;
+}
+
+.group-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #ecf0f1;
+}
+
+.group-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.group-name {
+  font-weight: bold;
+  color: #007bff; /* Brand color */
+}
+
+.group-time {
+  font-size: 0.9rem;
+  color: #7f8c8d;
+}
+
+.join-btn {
+  background-color: #007bff; /* Brand color */
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.join-btn:hover {
+  background-color: #0056b3;
+}
+
+.create-btn {
+  background-color: #007bff; /* Brand color */
+  color: white;
+  border: none;
+  padding: 0.7rem 1.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.create-btn:hover {
+  background-color: #0056b3;
+}
+
+.cancel-btn {
+  background-color: #e74c3c;
+  color: white;
+  border: none;
+  padding: 0.7rem 1.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.cancel-btn:hover {
+  background-color: #c0392b;
+}
+
+.input-field {
+  width: 100%;
+  padding: 0.8rem;
+  margin: 1rem 0;
+  border: 1px solid #ecf0f1;
+  border-radius: 4px;
+  font-size: 1rem;
+}
+
+.form-actions {
+  display: flex;
+  gap: 1rem;
+}
+
+@media (max-width: 768px) {
+  .dashboard-content {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .group-list, .create-group {
+    width: 100%;
   }
 }

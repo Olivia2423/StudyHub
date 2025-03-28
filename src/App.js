@@ -9,7 +9,7 @@ import Register from './components/auth/Register';
 import ForgotPassword from './components/auth/ForgotPassword';
 import './App.css'; // Import custom CSS for additional styling
 import { AuthProvider, useAuth } from './context/AuthContext';
-import ProtectedRoute from './components/auth/ProtectedRoutes';
+//import ProtectedRoute from './components/auth/ProtectedRoutes';
 
 function App() {
   return (
@@ -52,14 +52,7 @@ function AppContent() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
-          <Route 
-            path="/dashboard" 
-            element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            } 
-          />
+          <Route path="/dashboard" element={<Dashboard />} /> {/* Removed ProtectedRoute */}
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/reset" element={<ForgotPassword />} />
