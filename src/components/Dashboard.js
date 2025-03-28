@@ -1,75 +1,96 @@
-import React, { useState } from 'react';
-import { Button, Card, Row, Col, ListGroup, Form } from 'react-bootstrap';
-import '../App.css'; // Import custom CSS for styling
+import React, { useEffect, useState } from 'react';
 
-function Dashboard() {
-  const [isCreatingGroup, setIsCreatingGroup] = useState(false);
+const Dashboard = () => {
+  const [groups, setGroups] = useState([]);
   const [newGroupName, setNewGroupName] = useState('');
-  const studyGroups = []; // Replace with actual study group data
+  const [showForm, setShowForm] = useState(false);
 
-  const handleCreateGroup = () => {
-    // Logic to create a new group
-    console.log('Creating group:', newGroupName);
-    setNewGroupName('');
-    setIsCreatingGroup(false);
+  useEffect(() => {
+    const fetchGroups = async () => {
+      const token = localStorage.getItem('token');
+      try {
+        const response = await fetch('http://localhost:3001/api/study-groups/', {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        const data = await response.json();
+        setGroups(data);
+      } catch (error) {
+        console.error('Error fetching groups:', error);
+      }
+    };
+
+    fetchGroups();
+  }, []);
+
+  const handleCreateGroup = async () => {
+    const token = localStorage.getItem('token');
+
+    if (!newGroupName.trim()) {
+      alert('Please enter a group name.');
+      return;
+    }
+
+    try {
+      const response = await fetch('http://localhost:3001/api/study-groups/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          name: newGroupName,
+          course: 'Web Development',
+          maxParticipants: 6,
+          description: 'A group to collaborate on course topics',
+        }),
+      });
+      const data = await response.json();
+      console.log('Creating group:', newGroupName);
+      setGroups([...groups, data]);
+      setNewGroupName('');
+      setShowForm(false);
+    } catch (error) {
+      console.error('Error creating group:', error);
+    }
   };
 
   return (
-    <div className="dashboard-container">
+    <div className="dashboard">
       <h1>Welcome to Your StudyHub Dashboard!</h1>
       <p>Here you can create or join study groups, schedule sessions, and collaborate with peers.</p>
 
-      <Row className="mt-4">
-        <Col md={6}>
-          <Card className="study-group-card">
-            <Card.Header as="h5">Your Study Groups</Card.Header>
-            <Card.Body>
-              <ListGroup>
-                {studyGroups.map((group, index) => (
-                  <ListGroup.Item key={index} className="group-item">
-                    <div>
-                      <strong>{group.name}</strong>
-                      <div>{group.members} members</div>
-                    </div>
-                    <Button variant="outline-primary" size="sm" className="mt-2">
-                      Join Group
-                    </Button>
-                  </ListGroup.Item>
-                ))}
-              </ListGroup>
-            </Card.Body>
-          </Card>
-        </Col>
-        <Col md={6}>
-          <Card className="create-group-card">
-            <Card.Header as="h5">Create a New Group</Card.Header>
-            <Card.Body>
-              {!isCreatingGroup ? (
-                <Button onClick={() => setIsCreatingGroup(true)} variant="primary">
-                  Create New Group
-                </Button>
-              ) : (
-                <div>
-                  <Form.Control
-                    type="text"
-                    placeholder="Enter group name"
-                    value={newGroupName}
-                    onChange={(e) => setNewGroupName(e.target.value)}
-                  />
-                  <Button onClick={handleCreateGroup} variant="success" className="mt-2">
-                    Create Group
-                  </Button>
-                  <Button onClick={() => setIsCreatingGroup(false)} variant="secondary" className="mt-2">
-                    Cancel
-                  </Button>
-                </div>
-              )}
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
+      <div className="dashboard-content" style={{ display: 'flex', gap: '2rem' }}>
+        <div style={{ flex: 1 }}>
+          <h2>Your Study Groups</h2>
+          <ul>
+            {groups.map(group => (
+              <li key={group._id}>{group.name}</li>
+            ))}
+          </ul>
+        </div>
+
+        <div style={{ flex: 1 }}>
+          <h2>Create a New Group</h2>
+          {!showForm ? (
+            <button onClick={() => setShowForm(true)}>Create New Group</button>
+          ) : (
+            <>
+              <input
+                type="text"
+                value={newGroupName}
+                onChange={(e) => setNewGroupName(e.target.value)}
+                placeholder="Enter group name"
+              />
+              <button onClick={handleCreateGroup}>Create Group</button>
+              <button onClick={() => setShowForm(false)}>Cancel</button>
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
-}
+};
 
 export default Dashboard;

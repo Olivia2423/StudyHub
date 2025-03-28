@@ -22,32 +22,31 @@ router.post('/create', auth, async (req, res) => {
     const newGroup = new StudyGroup({
       name,
       course,
-      creator: req.user.userId,
+      creator: req.user.id,
       maxParticipants,
       description,
-      members: [req.user.userId]
+      members: [req.user.id]
     });
     await newGroup.save();
     res.status(201).json(newGroup);
   } catch (error) {
+    console.error("Error in creating group:", error); // <== THIS will log the real problem
     res.status(500).json({ error: 'Error creating study group' });
-  }
+  }  
 });
 
 // Join a study group
 router.post('/:groupId/join', auth, async (req, res) => {
   try {
     const group = await StudyGroup.findById(req.params.groupId);
-    if (!group) {
-      return res.status(404).json({ error: 'Group not found' });
+    if (!group) return res.status(404).json({ error: 'Group not found' });
+
+    // Only add if userId is defined and not already a member
+    if (req.user.userId && !group.members.includes(req.user.userId)) {
+      group.members.push(req.user.userId);
+      await group.save();
     }
-    
-    if (group.members.includes(req.user.userId)) {
-      return res.status(400).json({ error: 'Already a member' });
-    }
-    
-    group.members.push(req.user.userId);
-    await group.save();
+
     res.json(group);
   } catch (error) {
     res.status(500).json({ error: 'Error joining group' });
