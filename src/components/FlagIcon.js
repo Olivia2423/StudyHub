@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Modal, Button, Form } from 'react-bootstrap';
-import './FlagIcon.css'; // Create a CSS file for styling
+import './FlagIcon.css';
 
 const FlagIcon = () => {
   const [show, setShow] = useState(false);
