@@ -7,6 +7,7 @@ import Dashboard from './components/Dashboard';
 import Login from './components/auth/Login';
 import Register from './components/auth/Register';
 import ForgotPassword from './components/auth/ForgotPassword';
+import FlagIcon from './components/FlagIcon';
 import './App.css'; // Import custom CSS for additional styling
 import { AuthProvider, useAuth } from './context/AuthContext';
 //import ProtectedRoute from './components/auth/ProtectedRoutes';
@@ -58,6 +59,8 @@ function AppContent() {
           <Route path="/reset" element={<ForgotPassword />} />
         </Routes>
       </div>
+
+      <FlagIcon />
     </Router>
   );
 }
