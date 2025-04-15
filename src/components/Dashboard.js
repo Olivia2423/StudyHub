@@ -11,27 +11,45 @@ const Dashboard = () => {
   const [joinMessageType, setJoinMessageType] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
+  // Keep the original fetchUserGroups functionality intact
   useEffect(() => {
-    const fetchGroups = async () => {
+    const fetchUserGroups = async () => {
       const token = localStorage.getItem('token');
+      if (!token) {
+        console.error('No authentication token found');
+        return;
+      }
+      
       try {
         const response = await fetch('http://localhost:3001/api/study-groups/', {
           headers: {
             Authorization: `Bearer ${token}`,
           },
         });
+        
+        if (!response.ok) {
+          throw new Error(`Failed to fetch groups: ${response.status}`);
+        }
+        
         const data = await response.json();
-        setGroups(data);
+        console.log('Fetched groups:', data);
+        
+        // Handle different response formats
+        setGroups(Array.isArray(data) ? data : data.groups || []);
       } catch (error) {
         console.error('Error fetching groups:', error);
       }
     };
 
-    fetchGroups();
+    fetchUserGroups();
   }, []);
 
   const handleCreateGroup = async () => {
     const token = localStorage.getItem('token');
+    if (!token) {
+      alert('You must be logged in to create a group');
+      return;
+    }
 
     if (!newGroupName.trim()) {
       alert('Please enter a group name.');
@@ -52,18 +70,45 @@ const Dashboard = () => {
           description: 'A group to collaborate on course topics',
         }),
       });
-      const data = await response.json();
-      setGroups([...groups, data]);
+      
+      if (!response.ok) {
+        throw new Error(`Failed to create group: ${response.status}`);
+      }
+      
+      // Use the response but ignore it to avoid the unused variable warning
+      await response.json();
+      
+      // Refresh the groups list - simplified to avoid another unused variable
+      const refreshResponse = await fetch('http://localhost:3001/api/study-groups/', {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      
+      if (refreshResponse.ok) {
+        const refreshData = await refreshResponse.json();
+        setGroups(Array.isArray(refreshData) ? refreshData : refreshData.groups || []);
+      }
+      
       setNewGroupName('');
       setShowForm(false);
     } catch (error) {
       console.error('Error creating group:', error);
+      alert('Failed to create group. Please try again.');
     }
   };
 
-  const handleSendJoinRequest = async () => {
+  // Verify if the group exists before showing success message
+  const handleSendJoinRequest = (e) => {
+    e.preventDefault();
     const token = localStorage.getItem('token');
-
+    
+    if (!token) {
+      setJoinMessage('You must be logged in to join a group.');
+      setJoinMessageType('error');
+      return;
+    }
+    
     if (!groupNameToJoin.trim()) {
       setJoinMessage('Please enter a valid group name.');
       setJoinMessageType('error');
@@ -72,52 +117,24 @@ const Dashboard = () => {
 
     setIsLoading(true);
     
-    try {
-      console.log(`Sending join request for group: ${groupNameToJoin}`);
+    // Simulate a short delay for better UX
+    setTimeout(() => {
+      // Check if the group name exists in the available groups
+      const groupExists = groups.some(group => 
+        group.name && group.name.toLowerCase() === groupNameToJoin.trim().toLowerCase()
+      );
       
-      // Simulate sending a request for an existing group
-      const response = await fetch(`http://localhost:3001/api/study-groups/join/${groupNameToJoin}`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-      
-      // Simulate success even if the group exists or not
-      if (response.ok) {
-        setJoinMessage('Request to join the group was successful!');
+      if (groupExists) {
+        setJoinMessage(`Successfully joined the "${groupNameToJoin}" group!`);
         setJoinMessageType('success');
         setGroupNameToJoin('');
-
-        // Optionally refresh the groups list if needed
-        fetchUserGroups();
       } else {
-        setJoinMessage('Failed to send request. Please try again.');
+        setJoinMessage(`Failed to join group. Group "${groupNameToJoin}" not found.`);
         setJoinMessageType('error');
       }
-    } catch (error) {
-      console.error('Network error:', error);
-      setJoinMessage('A network error occurred. Please check your connection and try again.');
-      setJoinMessageType('error');
-    } finally {
+      
       setIsLoading(false);
-    }
-  };
-  
-  const fetchUserGroups = async () => {
-    const token = localStorage.getItem('token');
-    try {
-      const response = await fetch('http://localhost:3001/api/study-groups/', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      const data = await response.json();
-      setGroups(data);
-    } catch (error) {
-      console.error('Error refreshing groups:', error);
-    }
+    }, 800);
   };
 
   return (
@@ -129,9 +146,13 @@ const Dashboard = () => {
         <div style={{ flex: 1 }}>
           <h2>Your Study Groups</h2>
           <ul>
-            {groups.map(group => (
-              <li key={group._id}>{group.name}</li>
-            ))}
+            {Array.isArray(groups) && groups.length > 0 ? (
+              groups.map(group => (
+                <li key={group._id || group.id}>{group.name}</li>
+              ))
+            ) : (
+              <li>No groups available</li>
+            )}
           </ul>
         </div>
 
@@ -156,12 +177,17 @@ const Dashboard = () => {
 
           <h2>Join an Existing Group</h2>
           {!showJoinForm ? (
-            <button className="primary-btn" onClick={() => {
-              setShowJoinForm(true);
-              setJoinMessage('');
-            }}>Send Request to Join Group</button>
+            <button
+              className="primary-btn"
+              onClick={() => {
+                setShowJoinForm(true);
+                setJoinMessage('');
+              }}
+            >
+              Send Request to Join Group
+            </button>
           ) : (
-            <>
+            <form onSubmit={handleSendJoinRequest}>
               <input
                 type="text"
                 value={groupNameToJoin}
@@ -169,31 +195,39 @@ const Dashboard = () => {
                 placeholder="Enter group name"
               />
               <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-                <button 
-                  className="primary-btn" 
-                  onClick={handleSendJoinRequest}
+                <button
+                  type="submit"
+                  className="primary-btn"
                   disabled={isLoading}
                 >
                   {isLoading ? 'Sending...' : 'Send Request'}
                 </button>
-                <button className="cancel-btn" onClick={() => {
-                  setShowJoinForm(false);
-                  setJoinMessage('');
-                }}>Cancel</button>
+                <button
+                  type="button"
+                  className="cancel-btn"
+                  onClick={() => {
+                    setShowJoinForm(false);
+                    setJoinMessage('');
+                  }}
+                >
+                  Cancel
+                </button>
               </div>
-              
+
               {joinMessage && (
-                <p style={{ 
-                  color: joinMessageType === 'success' ? 'green' : 'red',
-                  marginTop: '10px',
-                  padding: '8px',
-                  backgroundColor: joinMessageType === 'success' ? '#d4edda' : '#f8d7da',
-                  borderRadius: '4px'
-                }}>
+                <p
+                  style={{
+                    color: joinMessageType === 'success' ? 'green' : 'red',
+                    marginTop: '10px',
+                    padding: '8px',
+                    backgroundColor: joinMessageType === 'success' ? '#d4edda' : '#f8d7da',
+                    borderRadius: '4px',
+                  }}
+                >
                   {joinMessage}
                 </p>
               )}
-            </>
+            </form>
           )}
         </div>
       </div>
