@@ -17,11 +17,11 @@
 - **Sprint planning:** Bi-weekly before each sprint cycle
 - **Sprint retrospectives:** After each sprint to discuss improvements
 
-# 📘 StudyHub – Sprint Summary (Semester 1)
+# StudyHub – Sprint Summary (Semester 1)
 
 This document outlines the sprint structure and progress for Semester 1 of the StudyHub capstone project.
 
-## 📅 Sprint Overview
+## Sprint Overview
 
 | **Sprint** | **Weeks** | **Focus** | **Key Features Delivered** |
 |------------|-----------|------------|------------------------------|
@@ -30,7 +30,7 @@ This document outlines the sprint structure and progress for Semester 1 of the S
 | Sprint 3 | Weeks 7–10 | Study group features | Create/join/leave group, group schema, participant limits |
 | Sprint 4 | Weeks 11–14 | Group management & testing | Admin controls, group details view, mid-term testing |
 
-## ✅ Notes
+## Notes
 
 - This sprint plan reflects the progress achieved in **Semester 1 (14 weeks)**.
 - Future development (Semester 2) will continue from Sprint 5 and beyond.
