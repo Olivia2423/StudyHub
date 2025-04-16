@@ -25,10 +25,10 @@ This document outlines the sprint structure and progress for Semester 1 of the S
 
 | **Sprint** | **Weeks** | **Focus** | **Key Features Delivered** |
 |------------|-----------|------------|------------------------------|
-| Sprint 1 | Weeks 1–3 | Project setup & planning | GitHub repo, MERN structure, Tailwind, basic routing |
-| Sprint 2 | Weeks 4–6 | Authentication & user profile | JWT auth, bcrypt, login/signup, profile schema |
+| Sprint 1 | Weeks 1–3 | Project setup & planning | Initial project planning, folder structure, package installations |
+| Sprint 2 | Weeks 4–6 | Design & Team Agreement | Wireframes, work agreement, database schema design |
 | Sprint 3 | Weeks 7–10 | Study group features | Create/join/leave group, group schema, participant limits |
-| Sprint 4 | Weeks 11–14 | Group management & testing | Admin controls, group details view, mid-term testing |
+| Sprint 4 | Weeks 11–14 | Authentication system | JWT auth, bcrypt, login/signup, profile schema |
 
 ## Notes
 
