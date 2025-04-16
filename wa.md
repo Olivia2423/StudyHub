@@ -36,7 +36,7 @@
 | **Week 13** | Activity Tracking | - Track user group activity<br>- Show progress/stats per user<br>- Group-level analytics | Charts with libraries like Chart.js |
 | **Week 14** | UI Polishing & Responsiveness | - Tailwind styling audit<br>- Mobile layout improvements<br>- Error/loading states UI<br>- Theme consistency | Lighthouse test for UI performance |
 | **Week 15** | Final Testing & QA | - Full walkthrough testing<br>- Catch edge cases<br>- Backend load testing<br>- Fix critical bugs | Peer test each other’s flows |
-| **Week 16** | Deployment & Presentation | - Final deployment to Vercel/Render<br>- Prepare demo & slides<br>- Submit documentation<br>| Confirm backend/frontend/database connected |
+| **Week 16** | Deployment & Presentation - Prepare demo<br>- Submit documentation<br>| Confirm backend/frontend/database connected |
 
 
 ## Communication
