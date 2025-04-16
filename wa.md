@@ -17,26 +17,24 @@
 - **Sprint planning:** Bi-weekly before each sprint cycle
 - **Sprint retrospectives:** After each sprint to discuss improvements
 
-# Weekly Action Plan – StudyHub (16 Weeks)
+# 📘 StudyHub – Sprint Summary (Semester 1)
 
-| **Week** | **Focus** | **Tasks / Functions to Implement** | **Notes** |
-|----------|-----------|------------------------------------|-----------|
-| **Week 1** | Project Kickoff & Setup | - Finalize requirements<br>- Create GitHub repo & assign roles<br>- Set up project structure (React + Node)<br>- Install dependencies (Tailwind, Express, MongoDB, etc.) | Confirm everyone's dev environment is working |
-| **Week 2** | Design Planning | - Draft wireframes for UI<br>- Create flow diagrams for user actions<br>- Design database schema | Use tools like Figma or Whimsical |
-| **Week 3** | Authentication System | - Build registration & login APIs<br>- Hash passwords with bcrypt<br>- Add JWT-based session management | Use middleware to protect routes |
-| **Week 4** | Basic Frontend Auth | - Build auth pages (Login/Signup)<br>- Connect to backend<br>- Redirect based on auth state | Store token in `localStorage` or cookies |
-| **Week 5** | Profile Management | - User profile creation/edit<br>- Add academic info fields<br>- Backend routes for profile CRUD | Include form validation |
-| **Week 6** | Study Group CRUD | - Create study group model<br>- Group creation UI<br>- Join/leave groups<br>- Search groups by course | Add participation limit logic |
-| **Week 7** | Group Management | - Admin controls (kick, approve users)<br>- Group detail view page<br>- Backend endpoints for management | Ensure role-based access |
-| **Week 8** | Midpoint Check & Testing | - Manual test all existing features<br>- Fix UI bugs<br>- Merge feature branches<br>- Write unit tests for auth & group | Code cleanup and comments |
-| **Week 9** | Scheduling Tools | - Create study session model<br>- Add session form<br>- RSVP to sessions<br>- View upcoming sessions | Use date/time pickers for better UX |
-| **Week 10** | Notifications System | - Notification schema<br>- Notify members when session is created/updated<br>- View notifications | Optional: Add email notification |
-| **Week 11** | Discussion Boards | - Group discussion component<br>- Post/edit/delete messages<br>- Backend for storing messages | Socket.io (optional later) |
-| **Week 12** | Course Materials Sharing | - Upload/download files (Multer or AWS S3)<br>- Link files to groups<br>- Display previews | Validate file types |
-| **Week 13** | Activity Tracking | - Track user group activity<br>- Show progress/stats per user<br>- Group-level analytics | Charts with libraries like Chart.js |
-| **Week 14** | UI Polishing & Responsiveness | - Tailwind styling audit<br>- Mobile layout improvements<br>- Error/loading states UI<br>- Theme consistency | Lighthouse test for UI performance |
-| **Week 15** | Final Testing & QA | - Full walkthrough testing<br>- Catch edge cases<br>- Backend load testing<br>- Fix critical bugs | Peer test each other’s flows |
-| **Week 16** | Deployment & Presentation - Prepare demo<br>- Submit documentation<br>| Confirm backend/frontend/database connected |
+This document outlines the sprint structure and progress for Semester 1 of the StudyHub capstone project.
+
+## 📅 Sprint Overview
+
+| **Sprint** | **Weeks** | **Focus** | **Key Features Delivered** |
+|------------|-----------|------------|------------------------------|
+| Sprint 1 | Weeks 1–3 | Project setup & planning | GitHub repo, MERN structure, Tailwind, basic routing |
+| Sprint 2 | Weeks 4–6 | Authentication & user profile | JWT auth, bcrypt, login/signup, profile schema |
+| Sprint 3 | Weeks 7–10 | Study group features | Create/join/leave group, group schema, participant limits |
+| Sprint 4 | Weeks 11–14 | Group management & testing | Admin controls, group details view, mid-term testing |
+
+## ✅ Notes
+
+- This sprint plan reflects the progress achieved in **Semester 1 (14 weeks)**.
+- Future development (Semester 2) will continue from Sprint 5 and beyond.
+- Each sprint focused on completing functional milestones and testing key flows.
 
 
 ## Communication
