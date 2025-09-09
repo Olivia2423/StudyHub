@@ -37,7 +37,6 @@
 - Form academic organizations and  study hubs
 - Real-time collaboration tools
 - Course material sharing
-- Progress tracking and analytics
 
 ## Technology Stack
 **Frontend**:
