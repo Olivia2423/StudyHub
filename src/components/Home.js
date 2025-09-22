@@ -12,6 +12,7 @@ function Home() {
         <Link to="/dashboard">
           <Button variant="primary" size="lg">Get Started</Button>
         </Link>
+        
       </div>
       <div className="features-section">
         <h2>Features</h2>
@@ -31,6 +32,9 @@ function Home() {
           <div className="feature-card">
             <h3>Progress Tracking</h3>
             <p>Monitor your study habits and improve your academic outcomes.</p>
+            <Link to="/progress">
+              <Button variant="outline-primary" size="sm">View Progress</Button>
+            </Link>
           </div>
         </div>
       </div>

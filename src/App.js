@@ -7,6 +7,7 @@ import Dashboard from './components/Dashboard';
 import Login from './components/auth/Login';
 import Register from './components/auth/Register';
 import ForgotPassword from './components/auth/ForgotPassword';
+import Progress from './components/Progress';
 import FlagIcon from './components/FlagIcon';
 import './App.css'; // Import custom CSS for additional styling
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -36,6 +37,7 @@ function AppContent() {
               {currentUser ? (
                 <>
                   <Nav.Link as={Link} to="/dashboard" className="nav-link">Dashboard</Nav.Link>
+                  <Nav.Link as={Link} to="/progress" className="nav-link">Progress</Nav.Link>
                   <Nav.Link onClick={logout}>Logout</Nav.Link>
                 </>
               ) : (
@@ -54,6 +56,7 @@ function AppContent() {
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
           <Route path="/dashboard" element={<Dashboard />} /> {/* Removed ProtectedRoute */}
+          <Route path="/progress" element={<Progress />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/reset" element={<ForgotPassword />} />
