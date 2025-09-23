@@ -98,8 +98,8 @@ const Dashboard = () => {
     }
   };
 
-  // Verify if the group exists before showing success message
-  const handleSendJoinRequest = (e) => {
+  // Actually join a group by name
+  const handleSendJoinRequest = async (e) => {
     e.preventDefault();
     const token = localStorage.getItem('token');
     
@@ -117,24 +117,80 @@ const Dashboard = () => {
 
     setIsLoading(true);
     
-    // Simulate a short delay for better UX
-    setTimeout(() => {
-      // Check if the group name exists in the available groups
-      const groupExists = groups.some(group => 
+    try {
+      // First, find all groups to search for the one with matching name
+      const allGroupsResponse = await fetch('http://localhost:3001/api/study-groups/', {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      
+      if (!allGroupsResponse.ok) {
+        throw new Error('Failed to fetch groups');
+      }
+      
+      const allGroups = await allGroupsResponse.json();
+      const targetGroup = allGroups.find(group => 
         group.name && group.name.toLowerCase() === groupNameToJoin.trim().toLowerCase()
       );
       
-      if (groupExists) {
-        setJoinMessage(`Successfully joined the "${groupNameToJoin}" group!`);
-        setJoinMessageType('success');
-        setGroupNameToJoin('');
-      } else {
-        setJoinMessage(`Failed to join group. Group "${groupNameToJoin}" not found.`);
+      if (!targetGroup) {
+        setJoinMessage(`Group "${groupNameToJoin}" not found. Make sure the name is correct.`);
         setJoinMessageType('error');
+        setIsLoading(false);
+        return;
       }
       
+      // Check if already a member
+      const currentUserId = JSON.parse(atob(token.split('.')[1])).id;
+      const isAlreadyMember = targetGroup.members.some(member => 
+        (member._id || member) === currentUserId
+      );
+      
+      if (isAlreadyMember) {
+        setJoinMessage(`You are already a member of "${groupNameToJoin}".`);
+        setJoinMessageType('error');
+        setIsLoading(false);
+        return;
+      }
+      
+      // Join the group
+      const joinResponse = await fetch(`http://localhost:3001/api/study-groups/${targetGroup._id}/join`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (!joinResponse.ok) {
+        const errorData = await joinResponse.json();
+        throw new Error(errorData.error || 'Failed to join group');
+      }
+      
+      // Success! Refresh the groups list
+      const refreshResponse = await fetch('http://localhost:3001/api/study-groups/', {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      
+      if (refreshResponse.ok) {
+        const refreshData = await refreshResponse.json();
+        setGroups(Array.isArray(refreshData) ? refreshData : refreshData.groups || []);
+      }
+      
+      setJoinMessage(`Successfully joined "${groupNameToJoin}"! You can now access the group discussion.`);
+      setJoinMessageType('success');
+      setGroupNameToJoin('');
+      
+    } catch (error) {
+      console.error('Error joining group:', error);
+      setJoinMessage(`Failed to join group: ${error.message}`);
+      setJoinMessageType('error');
+    } finally {
       setIsLoading(false);
-    }, 800);
+    }
   };
 
   return (
@@ -148,7 +204,21 @@ const Dashboard = () => {
           <ul>
             {Array.isArray(groups) && groups.length > 0 ? (
               groups.map(group => (
-                <li key={group._id || group.id}>{group.name}</li>
+                <li key={group._id || group.id} style={{ marginBottom: '10px', padding: '10px', border: '1px solid #ddd', borderRadius: '5px' }}>
+                  <div style={{ fontWeight: 'bold' }}>{group.name}</div>
+                  <div style={{ marginTop: '5px' }}>
+                    <a 
+                      href={`/discussion/${group._id || group.id}`} 
+                      style={{ color: '#007bff', textDecoration: 'none' }}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        window.location.href = `/discussion/${group._id || group.id}`;
+                      }}
+                    >
+                      💬 Join Discussion
+                    </a>
+                  </div>
+                </li>
               ))
             ) : (
               <li>No groups available</li>

@@ -8,6 +8,7 @@ import Login from './components/auth/Login';
 import Register from './components/auth/Register';
 import ForgotPassword from './components/auth/ForgotPassword';
 import Progress from './components/Progress';
+import Discussion from './components/Discussion';
 import FlagIcon from './components/FlagIcon';
 import './App.css'; // Import custom CSS for additional styling
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -31,14 +32,31 @@ function AppContent() {
           <Navbar.Brand as={Link} to="/" className="navbar-brand">StudyHub</Navbar.Brand>
           <Navbar.Toggle aria-controls="navbarNav" />
           <Navbar.Collapse id="navbarNav">
-            <Nav className="mx-auto">
+            <Nav className="me-auto">
               <Nav.Link as={Link} to="/" className="nav-link">Home</Nav.Link>
               <Nav.Link as={Link} to="/about" className="nav-link">About</Nav.Link>
-              {currentUser ? (
+              {currentUser && (
                 <>
                   <Nav.Link as={Link} to="/dashboard" className="nav-link">Dashboard</Nav.Link>
                   <Nav.Link as={Link} to="/progress" className="nav-link">Progress</Nav.Link>
-                  <Nav.Link onClick={logout}>Logout</Nav.Link>
+                </>
+              )}
+            </Nav>
+            <Nav>
+              {currentUser ? (
+                <>
+                  <Nav.Link 
+                    style={{ 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      marginRight: '10px',
+                      color: '#007bff',
+                      fontWeight: 'bold'
+                    }}
+                  >
+                    👤 {currentUser.name || 'User'}
+                  </Nav.Link>
+                  <Nav.Link onClick={logout} style={{ color: '#dc3545' }}>Logout</Nav.Link>
                 </>
               ) : (
                 <>
@@ -57,6 +75,7 @@ function AppContent() {
           <Route path="/about" element={<About />} />
           <Route path="/dashboard" element={<Dashboard />} /> {/* Removed ProtectedRoute */}
           <Route path="/progress" element={<Progress />} />
+          <Route path="/discussion/:groupId" element={<Discussion />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/reset" element={<ForgotPassword />} />

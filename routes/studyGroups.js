@@ -15,17 +15,56 @@ router.get('/', auth, async (req, res) => {
   }
 });
 
+// Get a specific study group
+router.get('/:groupId', auth, async (req, res) => {
+  try {
+    const group = await StudyGroup.findById(req.params.groupId)
+      .populate('creator', 'name email')
+      .populate('members', 'name email');
+    
+    if (!group) {
+      return res.status(404).json({ error: 'Study group not found' });
+    }
+
+    // Get user ID from token payload
+    const userId = req.user.id || req.user._id;
+    if (!userId) {
+      console.error('No user ID found in token:', req.user);
+      return res.status(401).json({ error: 'Invalid user token' });
+    }
+
+    // Check if user is a member
+    const isMember = group.members.some(member => member._id.toString() === userId.toString());
+    if (!isMember) {
+      return res.status(403).json({ error: 'Access denied. You are not a member of this group.' });
+    }
+
+    res.json(group);
+  } catch (error) {
+    console.error('Error fetching study group:', error);
+    res.status(500).json({ error: 'Error fetching study group' });
+  }
+});
+
 // Create a new study group
 router.post('/create', auth, async (req, res) => {
   try {
     const { name, course, maxParticipants, description } = req.body;
+    
+    // Get user ID from token payload
+    const userId = req.user.id || req.user._id;
+    if (!userId) {
+      console.error('No user ID found in token:', req.user);
+      return res.status(401).json({ error: 'Invalid user token' });
+    }
+    
     const newGroup = new StudyGroup({
       name,
       course,
-      creator: req.user.id,
+      creator: userId,
       maxParticipants,
       description,
-      members: [req.user.id]
+      members: [userId]
     });
     await newGroup.save();
     res.status(201).json(newGroup);
@@ -41,9 +80,16 @@ router.post('/:groupId/join', auth, async (req, res) => {
     const group = await StudyGroup.findById(req.params.groupId);
     if (!group) return res.status(404).json({ error: 'Group not found' });
 
-    // Only add if userId is defined and not already a member
-    if (req.user.userId && !group.members.includes(req.user.userId)) {
-      group.members.push(req.user.userId);
+    // Get user ID from token payload
+    const userId = req.user.id || req.user._id;
+    if (!userId) {
+      console.error('No user ID found in token:', req.user);
+      return res.status(401).json({ error: 'Invalid user token' });
+    }
+
+    // Only add if not already a member
+    if (!group.members.includes(userId)) {
+      group.members.push(userId);
       await group.save();
     }
 

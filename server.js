@@ -41,10 +41,7 @@ app.post('/api/auth/register', async (req, res) => {
     if (existingUser) {
       return res.status(400).json({ error: 'Email is already registered' });
     }
-    // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    // Create a new user
+    // Create a new user (password will be hashed by the User model pre-save hook)
     const newUser = new User({
       email,
       password,
@@ -56,7 +53,7 @@ app.post('/api/auth/register', async (req, res) => {
 
     // Generate token (JWT)
     const token = jwt.sign(
-      { id: newUser._id, email: newUser.email },
+      { id: newUser._id, email: newUser.email, name: newUser.name },
       process.env.JWT_SECRET, 
       { expiresIn: '1h' }
     );
@@ -91,7 +88,7 @@ app.post('/api/auth/login', async (req, res) => {
 
     // Generate JWT token
     const token = jwt.sign(
-      { id: user._id, email: user.email },
+      { id: user._id, email: user.email, name: user.name },
       process.env.JWT_SECRET,
       { expiresIn: '1h' }
     );
@@ -114,6 +111,7 @@ app.post('/api/auth/login', async (req, res) => {
 
 // Routes for other endpoints (e.g., study groups)
 app.use('/api/study-groups', require('./routes/studyGroups'));
+app.use('/api/messages', require('./routes/messageRoutes'));
 
 // Start server
 const PORT = process.env.PORT || 3001;
