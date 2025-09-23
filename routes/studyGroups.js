@@ -29,7 +29,7 @@ router.get('/:groupId', auth, async (req, res) => {
     }
 
     // Get user ID from token payload
-    const userId = req.user.id || req.user._id;
+    const userId = req.user.userId || req.user.id || req.user._id;
     if (!userId) {
       console.error('No user ID found in token:', req.user);
       return res.status(401).json({ error: 'Invalid user token' });
@@ -58,7 +58,7 @@ router.post('/create', auth, async (req, res) => {
     const courseName = typeof courseNameRaw === 'string' ? courseNameRaw.trim() : '';
 
     // normalize user id from token (keeping your working version)
-    const userId = req.user?.id || req.user?._id || req.user?.userId || req.user?.user?.id || req.user?.user?._id;
+    const userId = req.user?.userId || req.user?.id || req.user?._id || req.user?.user?.id || req.user?.user?._id;
 
     if (!userId) {
       console.error('No user ID found in token:', req.user);
@@ -111,7 +111,7 @@ router.post('/:groupId/join', auth, async (req, res) => {
     }
 
     // Get user ID from token payload  
-    const userId = req.user.id || req.user._id;
+    const userId = req.user.userId || req.user.id || req.user._id;
     if (!userId) {
       console.error('No user ID found in token:', req.user);
       return res.status(401).json({ error: 'Invalid user token' });

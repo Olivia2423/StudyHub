@@ -10,7 +10,7 @@ router.get('/:groupId', auth, async (req, res) => {
     const { groupId } = req.params;
     
     // Get user ID from token payload
-    const userId = req.user.id || req.user._id;
+    const userId = req.user.userId || req.user.id || req.user._id;
     if (!userId) {
       console.error('No user ID found in token:', req.user);
       return res.status(401).json({ error: 'Invalid user token' });
@@ -47,7 +47,7 @@ router.post('/:groupId', auth, async (req, res) => {
     const { content } = req.body;
 
     // Get user ID from token payload
-    const userId = req.user.id || req.user._id;
+    const userId = req.user.userId || req.user.id || req.user._id;
     if (!userId) {
       console.error('No user ID found in token:', req.user);
       return res.status(401).json({ error: 'Invalid user token' });
