@@ -17,7 +17,7 @@ router.get('/', auth, async (req, res) => {
   }
 });
 
-// CREATE group — robust version (accepts legacy "course", normalizes userId, returns lean)
+// CREATE group (accepts legacy "course", normalizes userId, returns lean)
 router.post('/create', auth, async (req, res) => {
   try {
     const { name, description = '', maxParticipants = 10, studyTimePeriod = 'Flexible' } = req.body;
@@ -51,7 +51,7 @@ router.post('/create', auth, async (req, res) => {
       members: [userId],
     }).save();
 
-    // 2) re-query + populate + lean (avoids doc serialization/populate pitfalls)
+    // 2) re-query + populate + lean
     const populated = await StudyGroup.findById(created._id)
       .populate('creator', 'name email')
       .populate('members', 'name email')
@@ -60,7 +60,6 @@ router.post('/create', auth, async (req, res) => {
     // 3) respond
     return res.status(201).json(populated);
   } catch (err) {
-    // surface validation errors clearly; otherwise 500
     if (err?.name === 'ValidationError') {
       return res.status(400).json({ error: err.message });
     }
@@ -69,7 +68,6 @@ router.post('/create', auth, async (req, res) => {
   }
 });
 
-// UPDATE group (maps legacy "course" -> "courseName")
 router.put('/:id', auth, async (req, res) => {
   try {
     const allowed = ['name', 'courseName', 'course', 'description', 'maxParticipants', 'studyTimePeriod'];
@@ -106,6 +104,31 @@ router.put('/:id', auth, async (req, res) => {
     }
     console.error('PUT /api/study-groups/:id error:', err);
     return res.status(500).json({ error: 'Failed to update group' });
+  }
+});
+
+// DELETE group (creator-only)
+router.delete('/:id', auth, async (req, res) => {
+  try {
+    const userId =
+      req.user?.userId || req.user?.id || req.user?._id || req.user?.user?.id || req.user?.user?._id;
+
+    const group = await StudyGroup.findById(req.params.id);
+    if (!group) return res.status(404).json({ error: 'Group not found' });
+
+    // Only the creator can delete
+    if (String(group.creator) !== String(userId)) {
+      return res.status(403).json({ error: 'You do not have permission to delete this group' });
+    }
+
+    await group.deleteOne();
+    return res.json({ deleted: true, id: group._id });
+  } catch (err) {
+    if (err?.name === 'CastError') {
+      return res.status(400).json({ error: 'Invalid group id' });
+    }
+    console.error('DELETE /api/study-groups/:id error:', err);
+    return res.status(500).json({ error: 'Failed to delete group' });
   }
 });
 

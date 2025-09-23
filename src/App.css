@@ -345,3 +345,23 @@ h1 {
   background-color: #e63946;
   transform: translateY(-2px);
 }
+
+.group-accordion > summary {
+  list-style: none;
+}
+.group-accordion > summary::-webkit-details-marker {
+  display: none;
+}
+.group-accordion > summary:hover {
+  opacity: 0.9;
+}
+
+.primary-btn.btn-sm,
+.cancel-btn.btn-sm {
+  font-size: 0.85rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+}
+.form-actions .btn-sm + .btn-sm { margin-left: 8px; }
+
