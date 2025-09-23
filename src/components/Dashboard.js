@@ -11,7 +11,12 @@ const Dashboard = () => {
   const [joinMessageType, setJoinMessageType] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  // Keep the original fetchUserGroups functionality intact
+  // NEW: extra fields for the create form
+  const [courseName, setCourseName] = useState('');
+  const [description, setDescription] = useState('');
+  const [maxParticipants, setMaxParticipants] = useState(10);
+  const [studyTimePeriod, setStudyTimePeriod] = useState('Flexible');
+
   useEffect(() => {
     const fetchUserGroups = async () => {
       const token = localStorage.getItem('token');
@@ -19,22 +24,17 @@ const Dashboard = () => {
         console.error('No authentication token found');
         return;
       }
-      
+
       try {
         const response = await fetch('http://localhost:3001/api/study-groups/', {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${token}` },
         });
-        
+
         if (!response.ok) {
           throw new Error(`Failed to fetch groups: ${response.status}`);
         }
-        
+
         const data = await response.json();
-        console.log('Fetched groups:', data);
-        
-        // Handle different response formats
         setGroups(Array.isArray(data) ? data : data.groups || []);
       } catch (error) {
         console.error('Error fetching groups:', error);
@@ -44,71 +44,94 @@ const Dashboard = () => {
     fetchUserGroups();
   }, []);
 
-  const handleCreateGroup = async () => {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      alert('You must be logged in to create a group');
-      return;
-    }
-
-    if (!newGroupName.trim()) {
-      alert('Please enter a group name.');
-      return;
-    }
-
-    try {
-      const response = await fetch('http://localhost:3001/api/study-groups/create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          name: newGroupName,
-          course: 'Web Development',
-          maxParticipants: 6,
-          description: 'A group to collaborate on course topics',
-        }),
-      });
-      
-      if (!response.ok) {
-        throw new Error(`Failed to create group: ${response.status}`);
-      }
-      
-      // Use the response but ignore it to avoid the unused variable warning
-      await response.json();
-      
-      // Refresh the groups list - simplified to avoid another unused variable
-      const refreshResponse = await fetch('http://localhost:3001/api/study-groups/', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      
-      if (refreshResponse.ok) {
-        const refreshData = await refreshResponse.json();
-        setGroups(Array.isArray(refreshData) ? refreshData : refreshData.groups || []);
-      }
-      
-      setNewGroupName('');
-      setShowForm(false);
-    } catch (error) {
-      console.error('Error creating group:', error);
-      alert('Failed to create group. Please try again.');
-    }
+  const resetCreateForm = () => {
+    setNewGroupName('');
+    setCourseName('');
+    setDescription('');
+    setMaxParticipants(10);
+    setStudyTimePeriod('Flexible');
   };
 
-  // Verify if the group exists before showing success message
+  const handleCreateGroup = async () => {
+  const token = localStorage.getItem('token');
+  if (!token) {
+    alert('You must be logged in to create a group');
+    return;
+  }
+
+  if (!newGroupName.trim() || !courseName.trim()) {
+    alert('Please enter both Group Name and Course Name.');
+    return;
+  }
+
+  try {
+    // 1) Create
+    const res = await fetch('http://localhost:3001/api/study-groups/create', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        name: newGroupName,
+        courseName,                
+        description,
+        maxParticipants: Number(maxParticipants),
+        studyTimePeriod,
+      }),
+    });
+
+    const txt = await res.text();
+    let created = {};
+    try { created = txt ? JSON.parse(txt) : {}; } catch (_) {}
+
+    if (!res.ok) {
+      alert((created && created.error) || `Create failed (${res.status})`);
+      return;
+    }
+
+    // 2) Optimistically update list with the created doc
+    setGroups(prev => [created, ...prev]);
+
+    // 3) Reset + close form
+    setNewGroupName('');
+    setCourseName('');
+    setDescription('');
+    setMaxParticipants(10);
+    setStudyTimePeriod('Flexible');
+    setShowForm(false);
+
+    // 4)  Refresh list, but don't treat refresh failure as "create failed"
+    try {
+      const refresh = await fetch('http://localhost:3001/api/study-groups/', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (refresh.ok) {
+        const dataTxt = await refresh.text();
+        const data = dataTxt ? JSON.parse(dataTxt) : [];
+        setGroups(Array.isArray(data) ? data : data.groups || []);
+      }
+    } catch {
+      // ignore refresh errors; creation already succeeded
+    }
+  } catch (e) {
+    console.error('Create request failed:', e);
+    alert('Network error while creating group');
+  }
+};
+
+
+  // Join
   const handleSendJoinRequest = (e) => {
     e.preventDefault();
     const token = localStorage.getItem('token');
-    
+
     if (!token) {
       setJoinMessage('You must be logged in to join a group.');
       setJoinMessageType('error');
       return;
     }
-    
+
     if (!groupNameToJoin.trim()) {
       setJoinMessage('Please enter a valid group name.');
       setJoinMessageType('error');
@@ -116,14 +139,12 @@ const Dashboard = () => {
     }
 
     setIsLoading(true);
-    
-    // Simulate a short delay for better UX
+
     setTimeout(() => {
-      // Check if the group name exists in the available groups
-      const groupExists = groups.some(group => 
-        group.name && group.name.toLowerCase() === groupNameToJoin.trim().toLowerCase()
+      const groupExists = groups.some(
+        (group) => group.name && group.name.toLowerCase() === groupNameToJoin.trim().toLowerCase()
       );
-      
+
       if (groupExists) {
         setJoinMessage(`Successfully joined the "${groupNameToJoin}" group!`);
         setJoinMessageType('success');
@@ -132,7 +153,7 @@ const Dashboard = () => {
         setJoinMessage(`Failed to join group. Group "${groupNameToJoin}" not found.`);
         setJoinMessageType('error');
       }
-      
+
       setIsLoading(false);
     }, 800);
   };
@@ -140,15 +161,22 @@ const Dashboard = () => {
   return (
     <div className="dashboard">
       <h1>Welcome to Your StudyHub Dashboard!</h1>
-      <p>Here you can create or join study groups, schedule sessions, and collaborate with peers.</p>
+      <p className="description">
+        Here you can create or join study groups, schedule sessions, and collaborate with peers.
+      </p>
 
       <div className="dashboard-content" style={{ display: 'flex', gap: '2rem' }}>
-        <div style={{ flex: 1 }}>
+        {/* LEFT: groups list (unchanged) */}
+        <div className="group-list" style={{ flex: 1 }}>
           <h2>Your Study Groups</h2>
           <ul>
             {Array.isArray(groups) && groups.length > 0 ? (
-              groups.map(group => (
-                <li key={group._id || group.id}>{group.name}</li>
+              groups.map((group) => (
+                <li key={group._id || group.id}>
+                  <span className="group-name">{group.name}</span>
+                  {/* Show the new fields if present */}
+                  {group.courseName && <span> — {group.courseName}</span>}
+                </li>
               ))
             ) : (
               <li>No groups available</li>
@@ -156,25 +184,80 @@ const Dashboard = () => {
           </ul>
         </div>
 
-        <div style={{ flex: 1 }}>
+        {/* RIGHT: create + join column (layout preserved) */}
+        <div className="create-group" style={{ flex: 1 }}>
           <h2>Create a New Group</h2>
+
           {!showForm ? (
-            <button className="primary-btn" onClick={() => setShowForm(true)}>Create New Group</button>
+            <button className="primary-btn" onClick={() => setShowForm(true)}>
+              Create New Group
+            </button>
           ) : (
             <>
+              {/* Original single input still first */}
               <input
                 type="text"
+                className="input-field"
                 value={newGroupName}
                 onChange={(e) => setNewGroupName(e.target.value)}
-                placeholder="Enter group name"
+                placeholder="Group Name"
               />
-              <button className="primary-btn" onClick={handleCreateGroup}>Create Group</button>
-              <button className="cancel-btn" onClick={() => setShowForm(false)}>Cancel</button>
+
+              {/* fields (appear only when the form is open) */}
+              <input
+                type="text"
+                className="input-field"
+                value={courseName}
+                onChange={(e) => setCourseName(e.target.value)}
+                placeholder="Course Name"
+              />
+
+              <textarea
+                className="input-field"
+                rows={3}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Description"
+              />
+
+              <input
+                type="number"
+                min="1"
+                className="input-field"
+                value={maxParticipants}
+                onChange={(e) => setMaxParticipants(e.target.value)}
+                placeholder="Max Participants"
+              />
+
+              <select
+                className="input-field"
+                value={studyTimePeriod}
+                onChange={(e) => setStudyTimePeriod(e.target.value)}
+              >
+                <option>Flexible</option>
+                <option>Morning</option>
+                <option>Afternoon</option>
+                <option>Evening</option>
+              </select>
+
+              <div className="form-actions">
+                <button className="primary-btn" onClick={handleCreateGroup}>Create Group</button>
+                <button
+                  className="cancel-btn"
+                  onClick={() => {
+                    setShowForm(false);
+                    resetCreateForm();
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
             </>
           )}
 
           <hr style={{ margin: '1rem 0' }} />
 
+          {/* JOIN section */}
           <h2>Join an Existing Group</h2>
           {!showJoinForm ? (
             <button
@@ -190,16 +273,13 @@ const Dashboard = () => {
             <form onSubmit={handleSendJoinRequest}>
               <input
                 type="text"
+                className="input-field"
                 value={groupNameToJoin}
                 onChange={(e) => setGroupNameToJoin(e.target.value)}
                 placeholder="Enter group name"
               />
-              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-                <button
-                  type="submit"
-                  className="primary-btn"
-                  disabled={isLoading}
-                >
+              <div className="form-actions">
+                <button type="submit" className="primary-btn" disabled={isLoading}>
                   {isLoading ? 'Sending...' : 'Send Request'}
                 </button>
                 <button
