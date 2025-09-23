@@ -1,38 +1,25 @@
 const mongoose = require('mongoose');
 
 const studyGroupSchema = new mongoose.Schema({
-  name: {
+  // display name of the group
+  name: { type: String, required: true, trim: true },
+
+  // NEW fields for your issue
+  courseName: { type: String, required: true, trim: true },
+  description: { type: String, default: '' },
+  maxParticipants: { type: Number, required: true, min: 1, default: 10 },
+  studyTimePeriod: {
     type: String,
-    required: true,
-    trim: true
+    enum: ['Morning', 'Afternoon', 'Evening', 'Flexible'],
+    default: 'Flexible'
   },
-  course: {
-    type: String,
-    required: true
-  },
-  creator: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    required: true
-  },
-  members: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User'
-  }],
-  maxParticipants: {
-    type: Number,
-    default: 10
-  },
-  description: String,
-  createdAt: {
-    type: Date,
-    default: Date.now
-  },
-  sessions: [{
-    date: Date,
-    location: String,
-    description: String
-  }]
+
+  // existing relations
+  creator: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  members: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+
+  sessions: [{ date: Date, location: String, description: String }],
+  createdAt: { type: Date, default: Date.now }
 });
 
 module.exports = mongoose.model('StudyGroup', studyGroupSchema);
