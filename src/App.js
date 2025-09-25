@@ -27,9 +27,9 @@ function AppContent() {
 
   return (
     <Router>
-      <Navbar bg="light" expand="lg" className="shadow-sm">
+      <Navbar expand="lg" variant="dark" className="shadow-sm navbar-custom">
         <div className="container-fluid">
-          <Navbar.Brand as={Link} to="/" className="navbar-brand">StudyHub</Navbar.Brand>
+          <Navbar.Brand as={Link} to="/" className="navbar-brand brand-gradient" style={{ fontWeight: 800, letterSpacing: '-0.02em' }}>StudyHub</Navbar.Brand>
           <Navbar.Toggle aria-controls="navbarNav" />
           <Navbar.Collapse id="navbarNav">
             <Nav className="me-auto">
@@ -46,22 +46,16 @@ function AppContent() {
               {currentUser ? (
                 <>
                   <Nav.Link 
-                    style={{ 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      marginRight: '10px',
-                      color: '#007bff',
-                      fontWeight: 'bold'
-                    }}
+                    style={{ display: 'flex', alignItems: 'center', marginRight: '10px', color: '#cbd5e1', fontWeight: 600 }}
                   >
                     👤 {currentUser.name || 'User'}
                   </Nav.Link>
-                  <Nav.Link onClick={logout} style={{ color: '#dc3545' }}>Logout</Nav.Link>
+                  <Nav.Link onClick={logout} className="nav-link cta-pill">Logout</Nav.Link>
                 </>
               ) : (
                 <>
-                  <Nav.Link as={Link} to="/login">Login</Nav.Link>
-                  <Nav.Link as={Link} to="/register">Sign Up</Nav.Link>
+                  <Nav.Link as={Link} to="/login" className="nav-link">Login</Nav.Link>
+                  <Nav.Link as={Link} to="/register" className="nav-link cta-pill">Sign Up</Nav.Link>
                 </>
               )}
             </Nav>

@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import '../App.css';
 
 const Dashboard = () => {
   const [groups, setGroups] = useState([]);
+  const [groupsLoading, setGroupsLoading] = useState(true);
   const [newGroupName, setNewGroupName] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [showJoinForm, setShowJoinForm] = useState(false);
@@ -10,6 +11,9 @@ const Dashboard = () => {
   const [joinMessage, setJoinMessage] = useState('');
   const [joinMessageType, setJoinMessageType] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [studyFilter, setStudyFilter] = useState('All');
+  const [sortBy, setSortBy] = useState('newest');
 
   // Create form fields
   const [courseName, setCourseName] = useState('');
@@ -32,6 +36,7 @@ const Dashboard = () => {
       const token = localStorage.getItem('token');
       if (!token) {
         console.error('No authentication token found');
+        setGroupsLoading(false);
         return;
       }
       
@@ -53,11 +58,35 @@ const Dashboard = () => {
         setGroups(Array.isArray(data) ? data : data.groups || []);
       } catch (error) {
         console.error('Error fetching groups:', error);
+      } finally {
+        setGroupsLoading(false);
       }
     };
 
     fetchUserGroups();
   }, []);
+
+  const visibleGroups = useMemo(() => {
+    let list = Array.isArray(groups) ? [...groups] : [];
+    if (searchTerm.trim()) {
+      const q = searchTerm.trim().toLowerCase();
+      list = list.filter(g =>
+        (g.name || '').toLowerCase().includes(q) ||
+        (g.courseName || '').toLowerCase().includes(q)
+      );
+    }
+    if (studyFilter !== 'All') {
+      list = list.filter(g => (g.studyTimePeriod || 'Flexible') === studyFilter);
+    }
+    if (sortBy === 'newest') {
+      list.sort((a,b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    } else if (sortBy === 'members') {
+      list.sort((a,b) => (b.members?.length || 0) - (a.members?.length || 0));
+    } else if (sortBy === 'name') {
+      list.sort((a,b) => (a.name || '').localeCompare(b.name || ''));
+    }
+    return list;
+  }, [groups, searchTerm, studyFilter, sortBy]);
 
   const resetCreateForm = () => {
     setNewGroupName('');
@@ -318,151 +347,90 @@ const Dashboard = () => {
 
   return (
     <div className="dashboard">
-      <h1>Dashboard</h1>
-      <p>
-        Welcome to your study hub! Here you can create new study groups or join existing ones.
-      </p>
-
-      <div className="dashboard-content" style={{ display: 'flex', gap: '2rem' }}>
-        {/* LEFT: groups list as collapsibles */}
-        <div className="group-list" style={{ flex: 1 }}>
-          <h2>Your Study Groups</h2>
-          <ul>
-            {Array.isArray(groups) && groups.length > 0 ? (
-              groups.map((group) => {
-                const gid = group._id || group.id;
-                const isEditing = editingId === gid;
-
-                return (
-                  <li
-                    key={gid}
-                    className="group-item"
-                    style={{
-                      alignItems: "stretch",
-                      borderBottom: "1px solid #ecf0f1",
-                    }}
-                  >
-                    <details className="group-accordion">
-                      <summary className="group-summary">
-                        <div className="left">
-                          <span className="group-name">{group.name}</span>
-                          {group.courseName && (
-                            <span className="course"> — {group.courseName}</span>
-                          )}
-                        </div>
-                        <div className="right" title="Expand">
-                          <span className="chev" aria-hidden="true">▼</span>
-                        </div>
-                      </summary>
-
-                      <div className="group-body" style={{ padding: "8px 0 12px" }}>
-                        {!isEditing ? (
-                          <>
-                            <div><strong>Course:</strong> {group.courseName || "-"}</div>
-                            <div><strong>Description:</strong> {group.description || "-"}</div>
-                            <div><strong>Max participants:</strong> {group.maxParticipants ?? "-"}</div>
-                            <div><strong>Study time:</strong> {group.studyTimePeriod || "-"}</div>
-                            
-                            {/* Discussion Board Link */}
-                            <div style={{ marginTop: '10px' }}>
-                              <a
-                                href={`/discussion/${gid}`}
-                                style={{ color: '#007bff', textDecoration: 'none' }}
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  window.location.href = `/discussion/${gid}`;
-                                }}
-                              >
-                                💬 Join Discussion
-                              </a>
-                            </div>
-
-                            <div className="form-actions" style={{ marginTop: "10px" }}>
-                              <button
-                                className="primary-btn btn-sm"
-                                onClick={() => startEdit(group)}
-                              >
-                                Edit
-                              </button>
-                              <button
-                                className="cancel-btn btn-sm"
-                                onClick={() => handleDeleteGroup(gid)}
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          </>
-                        ) : (
-                          <>
-                            <input
-                              type="text"
-                              className="input-field"
-                              value={editForm.name}
-                              onChange={(e) => handleEditChange("name", e.target.value)}
-                              placeholder="Group Name"
-                            />
-                            <input
-                              type="text"
-                              className="input-field"
-                              value={editForm.courseName}
-                              onChange={(e) => handleEditChange("courseName", e.target.value)}
-                              placeholder="Course Name"
-                            />
-                            <textarea
-                              className="input-field"
-                              rows={3}
-                              value={editForm.description}
-                              onChange={(e) => handleEditChange("description", e.target.value)}
-                              placeholder="Description"
-                            />
-                            <input
-                              type="number"
-                              min="1"
-                              className="input-field"
-                              value={editForm.maxParticipants}
-                              onChange={(e) => handleEditChange("maxParticipants", e.target.value)}
-                              placeholder="Max Participants"
-                            />
-                            <select
-                              className="input-field"
-                              value={editForm.studyTimePeriod}
-                              onChange={(e) => handleEditChange("studyTimePeriod", e.target.value)}
-                            >
-                              <option>Flexible</option>
-                              <option>Morning</option>
-                              <option>Afternoon</option>
-                              <option>Evening</option>
-                            </select>
-
-                            <div className="form-actions">
-                              <button
-                                className="primary-btn btn-sm"
-                                onClick={() => saveEdit(gid)}
-                              >
-                                Save
-                              </button>
-                              <button
-                                className="cancel-btn btn-sm"
-                                onClick={cancelEdit}
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    </details>
-                  </li>
-                );
-              })
-            ) : (
-              <li>No groups available</li>
-            )}
-          </ul>
+      <div className="dash-hero">
+        <div>
+          <h2>Your Study Hub</h2>
+          <p>Manage your groups, track sessions, and collaborate efficiently.</p>
         </div>
+        <button className="primary-btn" onClick={() => setShowForm(true)}>+ Create Group</button>
+      </div>
 
-        {/* RIGHT: create + join column */}
-        <div className="create-group" style={{ flex: 1 }}>
+      <div className="stats-row">
+        <div className="stat-card">
+          <div className="label">Total Groups</div>
+          <div className="value">{groups.length}</div>
+        </div>
+        <div className="stat-card">
+          <div className="label">Active This Week</div>
+          <div className="value">{Math.min(groups.length, 3)}</div>
+        </div>
+        <div className="stat-card">
+          <div className="label">Sessions Scheduled</div>
+          <div className="value">{groups.reduce((n,g)=> n + (g.sessions?.length||0), 0)}</div>
+        </div>
+      </div>
+
+      <div className="filters-bar">
+        <input
+          placeholder="Search by group or course"
+          value={searchTerm}
+          onChange={(e)=> setSearchTerm(e.target.value)}
+        />
+        <select value={studyFilter} onChange={(e)=> setStudyFilter(e.target.value)}>
+          <option>All</option>
+          <option>Flexible</option>
+          <option>Morning</option>
+          <option>Afternoon</option>
+          <option>Evening</option>
+        </select>
+        <select value={sortBy} onChange={(e)=> setSortBy(e.target.value)}>
+          <option value="newest">Newest</option>
+          <option value="members">Most members</option>
+          <option value="name">Name A–Z</option>
+        </select>
+      </div>
+
+      <div className="groups-grid">
+        {groupsLoading ? (
+          Array.from({length: 6}).map((_,i)=> (
+            <div key={i} className="group-card">
+              <div className="skeleton" style={{ height: 20, width: '60%', marginBottom: 10 }}></div>
+              <div className="skeleton" style={{ height: 14, width: '40%', marginBottom: 16 }}></div>
+              <div className="skeleton" style={{ height: 12, width: '100%', marginBottom: 6 }}></div>
+              <div className="skeleton" style={{ height: 12, width: '80%', marginBottom: 12 }}></div>
+              <div className="skeleton" style={{ height: 36, width: '50%', borderRadius: 8 }}></div>
+            </div>
+          ))
+        ) : (
+          visibleGroups.length ? (
+            visibleGroups.map(group => {
+                const gid = group._id || group.id;
+              return (
+                <div key={gid} className="group-card">
+                  <h3 className="title">{group.name}</h3>
+                  <div className="muted">{group.courseName || '—'}</div>
+                  <div style={{ marginTop: 8 }}>
+                    <span className="muted">Members: {(group.members?.length)||1}/{group.maxParticipants ?? '-'}</span>
+                  </div>
+                  <div style={{ marginTop: 4 }}>
+                    <span className="muted">Study time: {group.studyTimePeriod || 'Flexible'}</span>
+                  </div>
+                  <div className="actions">
+                    <button className="primary-btn btn-sm" onClick={() => window.location.href = `/discussion/${gid}`}>Discussion</button>
+                    <button className="cancel-btn btn-sm" onClick={() => handleDeleteGroup(gid)}>Delete</button>
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <div className="group-card" style={{ gridColumn: '1 / -1', textAlign: 'center' }}>
+              No groups found. Try adjusting filters or create a new group.
+            </div>
+          )
+        )}
+      </div>
+
+      <div className="create-group" style={{ marginTop: '24px' }}>
           <h2>Create a New Group</h2>
 
           {!showForm ? (
@@ -585,7 +553,6 @@ const Dashboard = () => {
             </div>
           )}
         </div>
-      </div>
     </div>
   );
 };

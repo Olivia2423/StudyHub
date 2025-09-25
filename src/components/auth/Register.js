@@ -43,9 +43,10 @@ function Register() {
 
   return (
     <div className="d-flex align-items-center justify-content-center" style={{ minHeight: '80vh' }}>
-      <Card className="w-100" style={{ maxWidth: '400px' }}>
+      <Card className="w-100" style={{ maxWidth: '420px', borderRadius: '16px', boxShadow: '0 6px 18px rgba(2,6,23,0.12)' }}>
         <Card.Body>
-          <h2 className="text-center mb-4">Sign Up</h2>
+          <h2 className="text-center mb-2" style={{ color: '#4f46e5', fontWeight: 700 }}>Create your account</h2>
+          <p className="text-center mb-4" style={{ color: '#475569' }}>Join groups and start collaborating</p>
           {error && <Alert variant="danger">{error}</Alert>}
           <Form onSubmit={handleSubmit}>
             <Form.Group id="name">
@@ -84,7 +85,7 @@ function Register() {
                 required
               />
             </Form.Group>
-            <Button disabled={loading} className="w-100 mt-4" type="submit">
+            <Button disabled={loading} className="w-100 mt-4 primary-btn" type="submit" style={{ borderRadius: '10px' }}>
               Sign Up
             </Button>
           </Form>
