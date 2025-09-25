@@ -121,32 +121,46 @@ const Progress = () => {
 
   return (
     <div className="dashboard">
-      <h1>Your Progress</h1>
-      <p>Track study time, maintain streaks, and hit your weekly goal.</p>
+      {/* Hero */}
+      <div className="dash-hero">
+        <div>
+          <h2>Your Progress</h2>
+          <p>Track your momentum and hit your weekly study goals.</p>
+        </div>
+      </div>
 
-      <div className="dashboard-content" style={{ display: 'flex', gap: '2rem', flexWrap: 'wrap' }}>
-        <div style={{ flex: '1 1 320px' }}>
-          <h2>Overview</h2>
-          <ul>
-            <li>Sessions completed: {progress.sessionsCompleted}</li>
-            <li>Total minutes: {progress.totalMinutes}</li>
-            <li>Weekly goal: {progress.goalMinutesPerWeek} min</li>
-            <li>Minutes this week: {weeklyMinutes}</li>
-            <li>Streak: {progress.streakDays} day(s)</li>
-          </ul>
+      {/* Stats */}
+      <div className="stats-row">
+        <div className="stat-card">
+          <div className="label">Sessions Completed</div>
+          <div className="value">{progress.sessionsCompleted}</div>
+        </div>
+        <div className="stat-card">
+          <div className="label">Total Minutes</div>
+          <div className="value">{progress.totalMinutes}</div>
+        </div>
+        <div className="stat-card">
+          <div className="label">Current Streak</div>
+          <div className="value">{progress.streakDays} day{progress.streakDays === 1 ? '' : 's'}</div>
+        </div>
+      </div>
 
-          <div style={{ marginTop: '1rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span>Weekly goal progress</span>
-              <span>{weeklyPercent}%</span>
-            </div>
-            <div style={{ height: 10, background: '#eee', borderRadius: 6, overflow: 'hidden', marginTop: 6 }}>
-              <div style={{ width: `${weeklyPercent}%`, height: '100%', background: '#0d6efd' }} />
-            </div>
+      {/* Goal meter */}
+      <div className="features-section" style={{ paddingTop: 0 }}>
+        <div className="feature-card" style={{ padding: 20 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+            <strong>Weekly Goal Progress</strong>
+            <span className="muted">{weeklyMinutes}/{progress.goalMinutesPerWeek} min • {weeklyPercent}%</span>
+          </div>
+          <div className="meter-track">
+            <div className="meter-fill" style={{ width: `${weeklyPercent}%` }} />
           </div>
         </div>
+      </div>
 
-        <div style={{ flex: '1 1 320px' }}>
+      {/* Forms and activity */}
+      <div className="dashboard-content" style={{ flexWrap: 'wrap' }}>
+        <div className="create-group" style={{ flex: '1 1 340px' }}>
           <h2>Log Study Session</h2>
           <form onSubmit={handleLogSession}>
             <input
@@ -155,8 +169,9 @@ const Progress = () => {
               value={minutesInput}
               onChange={(e) => setMinutesInput(e.target.value)}
               placeholder="Minutes studied"
+              className="input-field"
             />
-            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+            <div className="form-actions">
               <button type="submit" className="primary-btn">Log</button>
             </div>
           </form>
@@ -169,18 +184,19 @@ const Progress = () => {
               value={goalInput}
               onChange={(e) => setGoalInput(e.target.value)}
               placeholder="Minutes per week"
+              className="input-field"
             />
-            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+            <div className="form-actions">
               <button type="submit" className="primary-btn">Update Goal</button>
             </div>
           </form>
         </div>
 
-        <div style={{ flex: '1 1 320px' }}>
+        <div className="group-list" style={{ flex: '1 1 340px' }}>
           <h2>Recent Activity</h2>
           <ul>
             {(progress.logs || []).length === 0 ? (
-              <li>No study sessions logged yet.</li>
+              <li className="muted">No study sessions logged yet.</li>
             ) : (
               (progress.logs || []).slice(0, 8).map((l, idx) => (
                 <li key={idx}>{new Date(l.date).toLocaleString()} — {l.minutes} min</li>

@@ -6,27 +6,58 @@ import '../App.css'; // Import custom CSS for styling
 function About() {
   return (
     <div className="about-container">
-      <div className="about-hero">
+      <section className="hero-section" style={{ marginBottom: '28px' }}>
         <h1>About StudyHub</h1>
-        <p>StudyHub is a platform that helps students collaborate and succeed in their academic journey.</p>
+        <p>We help students collaborate, stay organized, and achieve more — together.</p>
         <Link to="/dashboard">
-          <Button variant="primary">Get Started</Button>
+          <Button className="primary-btn">Get Started</Button>
         </Link>
-      </div>
-      <div className="about-content">
-        <h2>Our Mission</h2>
-        <p>
-          At StudyHub, our mission is to create a supportive and collaborative environment for students. 
-          We believe that learning is more effective when done together, and our platform is designed to facilitate that.
-        </p>
-        <h2>Key Features</h2>
-        <ul>
-          <li>Join or create study groups tailored to your courses.</li>
-          <li>Schedule study sessions and receive notifications.</li>
-          <li>Engage with peers through discussion boards.</li>
-          <li>Share resources and track your progress.</li>
-        </ul>
-      </div>
+      </section>
+
+      <section className="features-section" style={{ paddingTop: 0 }}>
+        <div className="features-grid">
+          <div className="feature-card">
+            <h3>Our Mission</h3>
+            <p>
+              We believe learning is best when it’s shared. StudyHub empowers students to organize
+              study groups, keep discussions focused, and make steady, visible progress.
+            </p>
+          </div>
+          <div className="feature-card">
+            <h3>How It Works</h3>
+            <p>
+              Create a group for your course, invite classmates, schedule sessions, and keep all your
+              resources and conversations in one place.
+            </p>
+          </div>
+          <div className="feature-card">
+            <h3>Why StudyHub</h3>
+            <p>
+              Clear organization, collaborative tools, and progress tracking — designed to turn intent
+              into outcomes.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="features-section" style={{ paddingTop: 0 }}>
+        <h2>Values we stand by</h2>
+        <p className="features-subtitle">Principles that guide how we build and learn</p>
+        <div className="features-grid">
+          <div className="feature-card">
+            <h3>Clarity</h3>
+            <p>Keep information organized and accessible so teams can focus on learning.</p>
+          </div>
+          <div className="feature-card">
+            <h3>Momentum</h3>
+            <p>Small, consistent steps compound. Track progress and celebrate wins.</p>
+          </div>
+          <div className="feature-card">
+            <h3>Community</h3>
+            <p>Supportive peers make challenging courses manageable — and more fun.</p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
