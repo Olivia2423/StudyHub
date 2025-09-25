@@ -1,12 +1,21 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const http = require('http');
+const socketIo = require('socket.io');
 require('dotenv').config();
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs'); // Ensure you have bcryptjs installed for password hashing
 const User = require('./models/User'); // Assuming you have a User model
 
 const app = express();
+const server = http.createServer(app);
+const io = socketIo(server, {
+  cors: {
+    origin: "http://localhost:3000",
+    methods: ["GET", "POST"]
+  }
+});
 
 // Middleware
 app.use(cors());
@@ -109,10 +118,34 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 
+// Socket.IO connection handling
+io.on('connection', (socket) => {
+  console.log('User connected:', socket.id);
+
+  // Join a study group room
+  socket.on('join-group', (groupId) => {
+    socket.join(groupId);
+    console.log(`User ${socket.id} joined group ${groupId}`);
+  });
+
+  // Leave a study group room
+  socket.on('leave-group', (groupId) => {
+    socket.leave(groupId);
+    console.log(`User ${socket.id} left group ${groupId}`);
+  });
+
+  socket.on('disconnect', () => {
+    console.log('User disconnected:', socket.id);
+  });
+});
+
+// Make io available to routes
+app.set('io', io);
+
 // Routes for other endpoints (e.g., study groups)
 app.use('/api/study-groups', require('./routes/studyGroups'));
 app.use('/api/messages', require('./routes/messageRoutes'));
 
 // Start server
 const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+server.listen(PORT, () => console.log(`Server running on port ${PORT}`));

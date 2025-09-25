@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Card, Form, Button, Alert, Spinner } from 'react-bootstrap';
 import { useAuth } from '../context/AuthContext';
 import axios from '../config/axios';
+import io from 'socket.io-client';
 
 const Discussion = () => {
   const { groupId } = useParams();
@@ -14,6 +15,44 @@ const Discussion = () => {
   const [loading, setLoading] = useState(true);
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState('');
+  const socketRef = useRef(null);
+  const messagesEndRef = useRef(null);
+
+  // Socket.IO connection effect
+  useEffect(() => {
+    if (groupId && currentUser) {
+      // Initialize socket connection
+      socketRef.current = io('http://localhost:3001');
+
+      // Join the group room
+      socketRef.current.emit('join-group', groupId);
+
+      // Listen for new messages
+      socketRef.current.on('new-message', (newMessage) => {
+        setMessages(prev => {
+          // Check if message already exists to avoid duplicates
+          const messageExists = prev.some(msg => msg._id === newMessage._id);
+          if (!messageExists) {
+            return [...prev, newMessage];
+          }
+          return prev;
+        });
+      });
+
+      // Cleanup on unmount
+      return () => {
+        if (socketRef.current) {
+          socketRef.current.emit('leave-group', groupId);
+          socketRef.current.disconnect();
+        }
+      };
+    }
+  }, [groupId, currentUser]);
+
+  // Auto-scroll to bottom when new messages arrive
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -71,12 +110,11 @@ const Discussion = () => {
 
     setPosting(true);
     try {
-      const response = await axios.post(`/messages/${groupId}`, {
+      await axios.post(`/messages/${groupId}`, {
         content: newMessage.trim()
       });
       
-      // Add the new message to the list
-      setMessages(prev => [...prev, response.data]);
+      // Don't add message to state here - Socket.IO will handle it
       setNewMessage('');
       setError('');
     } catch (err) {
@@ -184,6 +222,7 @@ const Discussion = () => {
                   </div>
                 </div>
               ))}
+              <div ref={messagesEndRef} />
             </div>
           )}
         </Card.Body>
@@ -208,29 +247,20 @@ const Discussion = () => {
                 {newMessage.length}/1000 characters
               </Form.Text>
             </Form.Group>
-            <div className="d-flex justify-content-between align-items-center">
-              <Button 
-                type="submit" 
-                variant="primary" 
-                disabled={posting || !newMessage.trim()}
-              >
-                {posting ? (
-                  <>
-                    <Spinner as="span" animation="border" size="sm" className="me-2" />
-                    Posting...
-                  </>
-                ) : (
-                  'Post Message'
-                )}
-              </Button>
-              <Button 
-                variant="outline-secondary" 
-                onClick={() => fetchMessages()}
-                disabled={posting}
-              >
-                🔄 Refresh
-              </Button>
-            </div>
+            <Button 
+              type="submit" 
+              variant="primary" 
+              disabled={posting || !newMessage.trim()}
+            >
+              {posting ? (
+                <>
+                  <Spinner as="span" animation="border" size="sm" className="me-2" />
+                  Posting...
+                </>
+              ) : (
+                'Post Message'
+              )}
+            </Button>
           </Form>
         </Card.Body>
       </Card>

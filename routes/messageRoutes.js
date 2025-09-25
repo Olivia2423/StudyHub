@@ -85,6 +85,12 @@ router.post('/:groupId', auth, async (req, res) => {
     // Populate author info before sending response
     await newMessage.populate('author', 'name email');
 
+    // Emit the new message to all users in the group room
+    const io = req.app.get('io');
+    if (io) {
+      io.to(groupId).emit('new-message', newMessage);
+    }
+
     res.status(201).json(newMessage);
   } catch (error) {
     console.error('Error posting message:', error);
