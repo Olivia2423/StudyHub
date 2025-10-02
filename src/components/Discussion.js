@@ -17,6 +17,20 @@ const Discussion = () => {
   const [error, setError] = useState('');
   const socketRef = useRef(null);
   const messagesEndRef = useRef(null);
+  
+  // Session-related state
+  const [sessions, setSessions] = useState([]);
+  const [showCreateSession, setShowCreateSession] = useState(false);
+  const [sessionForm, setSessionForm] = useState({
+    title: '',
+    description: '',
+    dateTime: ''
+  });
+  
+  // Real-time presence state
+  const [onlineUsers, setOnlineUsers] = useState([]);
+  const [typingUsers, setTypingUsers] = useState([]);
+  const typingTimeoutRef = useRef(null);
 
   // Socket.IO connection effect
   useEffect(() => {
@@ -24,8 +38,12 @@ const Discussion = () => {
       // Initialize socket connection
       socketRef.current = io('http://localhost:3001');
 
-      // Join the group room
-      socketRef.current.emit('join-group', groupId);
+      // Join the group room with user info
+      socketRef.current.emit('join-group', {
+        groupId,
+        userId: currentUser.id,
+        userName: currentUser.name
+      });
 
       // Listen for new messages
       socketRef.current.on('new-message', (newMessage) => {
@@ -37,6 +55,40 @@ const Discussion = () => {
           }
           return prev;
         });
+      });
+
+      // Listen for session updates
+      socketRef.current.on('new-session', (newSession) => {
+        setSessions(prev => [...prev, newSession]);
+      });
+
+      socketRef.current.on('session-rsvp-update', (data) => {
+        setSessions(prev => prev.map(session => 
+          session._id === data.sessionId ? data.session : session
+        ));
+      });
+
+      socketRef.current.on('session-deleted', (data) => {
+        setSessions(prev => prev.filter(session => session._id !== data.sessionId));
+      });
+
+      // Listen for presence updates
+      socketRef.current.on('online-users-updated', (users) => {
+        setOnlineUsers(users);
+      });
+
+      socketRef.current.on('user-typing', (data) => {
+        setTypingUsers(prev => {
+          const exists = prev.some(user => user.userId === data.userId);
+          if (!exists) {
+            return [...prev, data];
+          }
+          return prev;
+        });
+      });
+
+      socketRef.current.on('user-stopped-typing', (data) => {
+        setTypingUsers(prev => prev.filter(user => user.userId !== data.userId));
       });
 
       // Cleanup on unmount
@@ -64,6 +116,7 @@ const Discussion = () => {
     if (currentUser) {
       fetchGroupInfo();
       fetchMessages();
+      fetchSessions();
     } else if (token && !currentUser) {
       // Give some time for AuthContext to set currentUser
       const timer = setTimeout(() => {
@@ -101,6 +154,63 @@ const Discussion = () => {
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchSessions = async () => {
+    try {
+      const response = await axios.get(`/sessions/${groupId}`);
+      setSessions(response.data);
+    } catch (err) {
+      console.error('Error fetching sessions:', err);
+    }
+  };
+
+  const handleCreateSession = async (e) => {
+    e.preventDefault();
+    if (!sessionForm.title || !sessionForm.dateTime) return;
+
+    try {
+      await axios.post(`/sessions/${groupId}`, sessionForm);
+      setSessionForm({ title: '', description: '', dateTime: '' });
+      setShowCreateSession(false);
+    } catch (err) {
+      console.error('Error creating session:', err);
+      setError(err.response?.data?.error || 'Error creating session');
+    }
+  };
+
+  const handleRSVP = async (sessionId, attending) => {
+    try {
+      await axios.post(`/sessions/${groupId}/sessions/${sessionId}/rsvp`, { attending });
+    } catch (err) {
+      console.error('Error updating RSVP:', err);
+      setError(err.response?.data?.error || 'Error updating RSVP');
+    }
+  };
+
+  const handleTyping = () => {
+    if (socketRef.current && currentUser) {
+      socketRef.current.emit('typing-start', {
+        groupId,
+        userId: currentUser.id,
+        userName: currentUser.name
+      });
+
+      // Clear existing timeout
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+
+      // Set new timeout to stop typing indicator
+      typingTimeoutRef.current = setTimeout(() => {
+        if (socketRef.current && currentUser) {
+          socketRef.current.emit('typing-stop', {
+            groupId,
+            userId: currentUser.id
+          });
+        }
+      }, 3000);
     }
   };
 
@@ -191,6 +301,133 @@ const Discussion = () => {
         </Alert>
       )}
 
+      {/* Online Users */}
+      <div className="row mb-4">
+        <div className="col-md-8">
+          <Card className="mb-3">
+            <Card.Header className="d-flex justify-content-between align-items-center">
+              <span>📅 Upcoming Study Sessions</span>
+              <Button 
+                variant="outline-primary" 
+                size="sm"
+                onClick={() => setShowCreateSession(!showCreateSession)}
+              >
+                + Create Session
+              </Button>
+            </Card.Header>
+            <Card.Body>
+              {showCreateSession && (
+                <Form onSubmit={handleCreateSession} className="mb-3 p-3 bg-light rounded">
+                  <div className="row">
+                    <div className="col-md-6">
+                      <Form.Group className="mb-2">
+                        <Form.Label>Session Title</Form.Label>
+                        <Form.Control
+                          type="text"
+                          value={sessionForm.title}
+                          onChange={(e) => setSessionForm({...sessionForm, title: e.target.value})}
+                          placeholder="e.g., Chapter 5 Review"
+                          required
+                        />
+                      </Form.Group>
+                    </div>
+                    <div className="col-md-6">
+                      <Form.Group className="mb-2">
+                        <Form.Label>Date & Time</Form.Label>
+                        <Form.Control
+                          type="datetime-local"
+                          value={sessionForm.dateTime}
+                          onChange={(e) => setSessionForm({...sessionForm, dateTime: e.target.value})}
+                          required
+                        />
+                      </Form.Group>
+                    </div>
+                  </div>
+                  <Form.Group className="mb-2">
+                    <Form.Label>Description (Optional)</Form.Label>
+                    <Form.Control
+                      as="textarea"
+                      rows={2}
+                      value={sessionForm.description}
+                      onChange={(e) => setSessionForm({...sessionForm, description: e.target.value})}
+                      placeholder="What will you study?"
+                    />
+                  </Form.Group>
+                  <div className="d-flex gap-2">
+                    <Button type="submit" variant="primary" size="sm">Create Session</Button>
+                    <Button 
+                      type="button" 
+                      variant="secondary" 
+                      size="sm"
+                      onClick={() => setShowCreateSession(false)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </Form>
+              )}
+              
+              {sessions.length === 0 ? (
+                <p className="text-muted mb-0">No upcoming sessions. Create one to get started!</p>
+              ) : (
+                <div>
+                  {sessions.map((session) => (
+                    <div key={session._id} className="border rounded p-3 mb-2">
+                      <div className="d-flex justify-content-between align-items-start">
+                        <div>
+                          <h6 className="mb-1">{session.title}</h6>
+                          <p className="text-muted mb-1">
+                            📅 {new Date(session.dateTime).toLocaleDateString()} at {new Date(session.dateTime).toLocaleTimeString()}
+                          </p>
+                          {session.description && (
+                            <p className="mb-2">{session.description}</p>
+                          )}
+                          <small className="text-muted">
+                            Created by {session.creator.name} • {session.attendees.length} attending
+                          </small>
+                        </div>
+                        <div className="d-flex gap-1">
+                          <Button
+                            variant={session.attendees.some(a => a._id === currentUser?.id) ? "success" : "outline-success"}
+                            size="sm"
+                            onClick={() => handleRSVP(session._id, !session.attendees.some(a => a._id === currentUser?.id))}
+                          >
+                            {session.attendees.some(a => a._id === currentUser?.id) ? "Going ✓" : "RSVP"}
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card.Body>
+          </Card>
+        </div>
+        
+        <div className="col-md-4">
+          <Card>
+            <Card.Header>
+              👥 Online Members ({onlineUsers.length})
+            </Card.Header>
+            <Card.Body>
+              {onlineUsers.length === 0 ? (
+                <p className="text-muted mb-0">No one else online</p>
+              ) : (
+                <div>
+                  {onlineUsers.map((user) => (
+                    <div key={user.userId} className="d-flex align-items-center mb-2">
+                      <span className="badge bg-success rounded-pill me-2">●</span>
+                      <span>{user.userName}</span>
+                      {user.userId === currentUser?.id && <small className="text-muted ms-1">(You)</small>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card.Body>
+          </Card>
+        </div>
+      </div>
+
       {/* Messages Display */}
       <Card className="mb-4" style={{ height: '400px', overflowY: 'auto' }}>
         <Card.Body>
@@ -225,6 +462,18 @@ const Discussion = () => {
               <div ref={messagesEndRef} />
             </div>
           )}
+          
+          {/* Typing Indicator */}
+          {typingUsers.length > 0 && (
+            <div className="mt-2 text-muted">
+              <small>
+                {typingUsers.length === 1 
+                  ? `${typingUsers[0].userName} is typing...`
+                  : `${typingUsers.map(u => u.userName).join(', ')} are typing...`
+                }
+              </small>
+            </div>
+          )}
         </Card.Body>
       </Card>
 
@@ -238,7 +487,10 @@ const Discussion = () => {
                 as="textarea"
                 rows={3}
                 value={newMessage}
-                onChange={(e) => setNewMessage(e.target.value)}
+                onChange={(e) => {
+                  setNewMessage(e.target.value);
+                  handleTyping();
+                }}
                 placeholder="Type your message here..."
                 maxLength={1000}
                 disabled={posting}

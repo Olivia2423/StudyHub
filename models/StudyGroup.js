@@ -18,7 +18,14 @@ const studyGroupSchema = new mongoose.Schema({
   creator: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   members: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
 
-  sessions: [{ date: Date, location: String, description: String }],
+  sessions: [{
+    title: { type: String, required: true, trim: true },
+    description: { type: String, default: '' },
+    dateTime: { type: Date, required: true },
+    creator: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    attendees: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+    createdAt: { type: Date, default: Date.now }
+  }],
   createdAt: { type: Date, default: Date.now }
 });
 

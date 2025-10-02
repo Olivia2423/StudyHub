@@ -118,25 +118,119 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 
+// Store online users per group
+const onlineUsers = new Map(); // groupId -> Set of {socketId, userId, userName}
+const typingUsers = new Map(); // groupId -> Set of {userId, userName}
+
 // Socket.IO connection handling
 io.on('connection', (socket) => {
   console.log('User connected:', socket.id);
 
-  // Join a study group room
-  socket.on('join-group', (groupId) => {
+  // Join a study group room with user info
+  socket.on('join-group', (data) => {
+    const { groupId, userId, userName } = data;
     socket.join(groupId);
-    console.log(`User ${socket.id} joined group ${groupId}`);
+    socket.groupId = groupId;
+    socket.userId = userId;
+    socket.userName = userName;
+
+    // Add user to online users
+    if (!onlineUsers.has(groupId)) {
+      onlineUsers.set(groupId, new Set());
+    }
+    onlineUsers.get(groupId).add({
+      socketId: socket.id,
+      userId,
+      userName
+    });
+
+    // Broadcast updated online users list
+    const onlineUsersList = Array.from(onlineUsers.get(groupId) || [])
+      .map(user => ({ userId: user.userId, userName: user.userName }))
+      .filter((user, index, self) => 
+        index === self.findIndex(u => u.userId === user.userId)
+      ); // Remove duplicates
+
+    io.to(groupId).emit('online-users-updated', onlineUsersList);
+    console.log(`User ${userName} (${socket.id}) joined group ${groupId}`);
+  });
+
+  // Handle typing indicators
+  socket.on('typing-start', (data) => {
+    const { groupId, userId, userName } = data;
+    if (!typingUsers.has(groupId)) {
+      typingUsers.set(groupId, new Set());
+    }
+    
+    typingUsers.get(groupId).add({ userId, userName });
+    
+    // Broadcast to others in the group (not the sender)
+    socket.to(groupId).emit('user-typing', { userId, userName });
+  });
+
+  socket.on('typing-stop', (data) => {
+    const { groupId, userId } = data;
+    if (typingUsers.has(groupId)) {
+      const groupTyping = typingUsers.get(groupId);
+      for (let user of groupTyping) {
+        if (user.userId === userId) {
+          groupTyping.delete(user);
+          break;
+        }
+      }
+    }
+    
+    // Broadcast to others in the group
+    socket.to(groupId).emit('user-stopped-typing', { userId });
   });
 
   // Leave a study group room
   socket.on('leave-group', (groupId) => {
     socket.leave(groupId);
-    console.log(`User ${socket.id} left group ${groupId}`);
+    removeUserFromGroup(socket, groupId);
+    console.log(`User ${socket.userName} left group ${groupId}`);
   });
 
   socket.on('disconnect', () => {
+    if (socket.groupId) {
+      removeUserFromGroup(socket, socket.groupId);
+    }
     console.log('User disconnected:', socket.id);
   });
+
+  // Helper function to remove user from online lists
+  function removeUserFromGroup(socket, groupId) {
+    if (onlineUsers.has(groupId)) {
+      const groupUsers = onlineUsers.get(groupId);
+      for (let user of groupUsers) {
+        if (user.socketId === socket.id) {
+          groupUsers.delete(user);
+          break;
+        }
+      }
+
+      // Broadcast updated online users list
+      const onlineUsersList = Array.from(groupUsers)
+        .map(user => ({ userId: user.userId, userName: user.userName }))
+        .filter((user, index, self) => 
+          index === self.findIndex(u => u.userId === user.userId)
+        );
+
+      io.to(groupId).emit('online-users-updated', onlineUsersList);
+    }
+
+    // Remove from typing users
+    if (typingUsers.has(groupId)) {
+      const groupTyping = typingUsers.get(groupId);
+      for (let user of groupTyping) {
+        if (user.userId === socket.userId) {
+          groupTyping.delete(user);
+          socket.to(groupId).emit('user-stopped-typing', { userId: socket.userId });
+          break;
+        }
+      }
+    }
+  }
 });
 
 // Make io available to routes
@@ -145,6 +239,7 @@ app.set('io', io);
 // Routes for other endpoints (e.g., study groups)
 app.use('/api/study-groups', require('./routes/studyGroups'));
 app.use('/api/messages', require('./routes/messageRoutes'));
+app.use('/api/sessions', require('./routes/sessionRoutes'));
 
 // Start server
 const PORT = process.env.PORT || 3001;
