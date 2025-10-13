@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import '../App.css';
 
 const Dashboard = () => {
+  const navigate = useNavigate();
+
   const [groups, setGroups] = useState([]);
   const [groupsLoading, setGroupsLoading] = useState(true);
   const [newGroupName, setNewGroupName] = useState('');
@@ -406,17 +409,18 @@ const Dashboard = () => {
             visibleGroups.map(group => {
               const gid = group._id || group.id;
               return (
-                <div key={gid} className="group-card">
+                <div
+                  key={gid}
+                  className="group-card group-card--link"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => navigate(`/groups/${gid}`)}
+                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && navigate(`/groups/${gid}`)}
+                >
                   <h3 className="title">{group.name}</h3>
 
                   {/* Course */}
                   <div className="muted">{group.courseName || '—'}</div>
-
-                  {/* Owner (ADDED) */}
-                  <div className="muted" style={{ marginTop: 4 }}>
-                    Owner: <strong>{group?.creator?.name || 'Unknown'}</strong>
-                    {group?.creator?.email ? <> (<span>{group.creator.email}</span>)</> : null}
-                  </div>
 
                   {/* Members */}
                   <div style={{ marginTop: 8 }}>
@@ -434,13 +438,13 @@ const Dashboard = () => {
                   <div className="actions">
                     <button
                       className="primary-btn btn-sm"
-                      onClick={() => window.location.href = `/discussion/${gid}`}
+                      onClick={(e) => { e.stopPropagation(); window.location.href = `/discussion/${gid}`; }}
                     >
                       Discussion
                     </button>
                     <button
                       className="cancel-btn btn-sm"
-                      onClick={() => handleDeleteGroup(gid)}
+                      onClick={(e) => { e.stopPropagation(); handleDeleteGroup(gid); }}
                     >
                       Delete
                     </button>

@@ -11,6 +11,7 @@ import Progress from './components/Progress';
 import Discussion from './components/Discussion';
 import FlagIcon from './components/FlagIcon';
 import OwnerProfile from './components/OwnerProfile';
+import GroupDetails from './components/GroupDetails';
 import './App.css'; 
 import { AuthProvider, useAuth } from './context/AuthContext';
 //import ProtectedRoute from './components/auth/ProtectedRoutes';
@@ -113,6 +114,7 @@ function AppContent() {
           <Route path="/register" element={<Register />} />
           <Route path="/reset" element={<ForgotPassword />} />
           <Route path="/owner" element={<OwnerProfile />} />
+          <Route path="/groups/:groupId" element={<GroupDetails />} />
         </Routes>
       </div>
 
