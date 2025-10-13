@@ -10,7 +10,8 @@ import ForgotPassword from './components/auth/ForgotPassword';
 import Progress from './components/Progress';
 import Discussion from './components/Discussion';
 import FlagIcon from './components/FlagIcon';
-import './App.css'; // Import custom CSS for additional styling
+import OwnerProfile from './components/OwnerProfile';
+import './App.css'; 
 import { AuthProvider, useAuth } from './context/AuthContext';
 //import ProtectedRoute from './components/auth/ProtectedRoutes';
 
@@ -29,33 +30,70 @@ function AppContent() {
     <Router>
       <Navbar expand="lg" variant="dark" className="shadow-sm navbar-custom">
         <div className="container-fluid">
-          <Navbar.Brand as={Link} to="/" className="navbar-brand brand-gradient" style={{ fontWeight: 800, letterSpacing: '-0.02em' }}>StudyHub</Navbar.Brand>
+          <Navbar.Brand
+            as={Link}
+            to="/"
+            className="navbar-brand brand-gradient"
+            style={{ fontWeight: 800, letterSpacing: "-0.02em" }}
+          >
+            StudyHub
+          </Navbar.Brand>
           <Navbar.Toggle aria-controls="navbarNav" />
           <Navbar.Collapse id="navbarNav">
             <Nav className="me-auto">
-              <Nav.Link as={Link} to="/" className="nav-link">Home</Nav.Link>
-              <Nav.Link as={Link} to="/about" className="nav-link">About</Nav.Link>
+              <Nav.Link as={Link} to="/" className="nav-link">
+                Home
+              </Nav.Link>
+              <Nav.Link as={Link} to="/about" className="nav-link">
+                About
+              </Nav.Link>
               {currentUser && (
                 <>
-                  <Nav.Link as={Link} to="/dashboard" className="nav-link">Dashboard</Nav.Link>
-                  <Nav.Link as={Link} to="/progress" className="nav-link">Progress</Nav.Link>
+                  <Nav.Link as={Link} to="/dashboard" className="nav-link">
+                    Dashboard
+                  </Nav.Link>
+                  <Nav.Link as={Link} to="/progress" className="nav-link">
+                    Progress
+                  </Nav.Link>
+
                 </>
               )}
             </Nav>
             <Nav>
               {currentUser ? (
                 <>
-                  <Nav.Link 
-                    style={{ display: 'flex', alignItems: 'center', marginRight: '10px', color: '#cbd5e1', fontWeight: 600 }}
+                  <Nav.Link
+                    as={Link}
+                    to="/owner"
+                    className="nav-link"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      marginRight: "10px",
+                      fontWeight: 600,
+                    }}
+                    title="Owner Profile"
+                    aria-label="Owner Profile"
                   >
-                    👤 {currentUser.name || 'User'}
+                    👤 {currentUser?.name || "User"}
                   </Nav.Link>
-                  <Nav.Link onClick={logout} className="nav-link cta-pill">Logout</Nav.Link>
+
+                  <Nav.Link onClick={logout} className="nav-link cta-pill">
+                    Logout
+                  </Nav.Link>
                 </>
               ) : (
                 <>
-                  <Nav.Link as={Link} to="/login" className="nav-link">Login</Nav.Link>
-                  <Nav.Link as={Link} to="/register" className="nav-link cta-pill">Sign Up</Nav.Link>
+                  <Nav.Link as={Link} to="/login" className="nav-link">
+                    Login
+                  </Nav.Link>
+                  <Nav.Link
+                    as={Link}
+                    to="/register"
+                    className="nav-link cta-pill"
+                  >
+                    Sign Up
+                  </Nav.Link>
                 </>
               )}
             </Nav>
@@ -67,12 +105,14 @@ function AppContent() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
-          <Route path="/dashboard" element={<Dashboard />} /> {/* Removed ProtectedRoute */}
+          <Route path="/dashboard" element={<Dashboard />} />{" "}
+          {/* Removed ProtectedRoute */}
           <Route path="/progress" element={<Progress />} />
           <Route path="/discussion/:groupId" element={<Discussion />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/reset" element={<ForgotPassword />} />
+          <Route path="/owner" element={<OwnerProfile />} />
         </Routes>
       </div>
 

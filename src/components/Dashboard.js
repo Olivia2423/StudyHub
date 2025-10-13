@@ -404,20 +404,46 @@ const Dashboard = () => {
         ) : (
           visibleGroups.length ? (
             visibleGroups.map(group => {
-                const gid = group._id || group.id;
+              const gid = group._id || group.id;
               return (
                 <div key={gid} className="group-card">
                   <h3 className="title">{group.name}</h3>
+
+                  {/* Course */}
                   <div className="muted">{group.courseName || '—'}</div>
-                  <div style={{ marginTop: 8 }}>
-                    <span className="muted">Members: {(group.members?.length)||1}/{group.maxParticipants ?? '-'}</span>
+
+                  {/* Owner (ADDED) */}
+                  <div className="muted" style={{ marginTop: 4 }}>
+                    Owner: <strong>{group?.creator?.name || 'Unknown'}</strong>
+                    {group?.creator?.email ? <> (<span>{group.creator.email}</span>)</> : null}
                   </div>
+
+                  {/* Members */}
+                  <div style={{ marginTop: 8 }}>
+                    <span className="muted">
+                      Members: {(group.members?.length) || 1}/{group.maxParticipants ?? '-'}
+                    </span>
+                  </div>
+
+                  {/* Study time */}
                   <div style={{ marginTop: 4 }}>
                     <span className="muted">Study time: {group.studyTimePeriod || 'Flexible'}</span>
                   </div>
+
+                  {/* Actions */}
                   <div className="actions">
-                    <button className="primary-btn btn-sm" onClick={() => window.location.href = `/discussion/${gid}`}>Discussion</button>
-                    <button className="cancel-btn btn-sm" onClick={() => handleDeleteGroup(gid)}>Delete</button>
+                    <button
+                      className="primary-btn btn-sm"
+                      onClick={() => window.location.href = `/discussion/${gid}`}
+                    >
+                      Discussion
+                    </button>
+                    <button
+                      className="cancel-btn btn-sm"
+                      onClick={() => handleDeleteGroup(gid)}
+                    >
+                      Delete
+                    </button>
                   </div>
                 </div>
               );
@@ -431,128 +457,128 @@ const Dashboard = () => {
       </div>
 
       <div className="create-group" style={{ marginTop: '24px' }}>
-          <h2>Create a New Group</h2>
+        <h2>Create a New Group</h2>
 
-          {!showForm ? (
-            <button className="primary-btn" onClick={() => setShowForm(true)}>
-              Create Group
-            </button>
-          ) : (
-            <>
-              <input
-                type="text"
-                className="input-field"
-                value={newGroupName}
-                onChange={(e) => setNewGroupName(e.target.value)}
-                placeholder="Group Name"
-              />
-              <input
-                type="text"
-                className="input-field"
-                value={courseName}
-                onChange={(e) => setCourseName(e.target.value)}
-                placeholder="Course Name"
-              />
-              <textarea
-                className="input-field"
-                rows={3}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Description"
-              />
-              <input
-                type="number"
-                min="1"
-                className="input-field"
-                value={maxParticipants}
-                onChange={(e) => setMaxParticipants(e.target.value)}
-                placeholder="Max Participants"
-              />
-              <select
-                className="input-field"
-                value={studyTimePeriod}
-                onChange={(e) => setStudyTimePeriod(e.target.value)}
-              >
-                <option>Flexible</option>
-                <option>Morning</option>
-                <option>Afternoon</option>
-                <option>Evening</option>
-              </select>
-
-              <div className="form-actions">
-                <button className="primary-btn" onClick={handleCreateGroup}>
-                  Create
-                </button>
-                <button
-                  className="cancel-btn"
-                  onClick={() => {
-                    setShowForm(false);
-                    resetCreateForm();
-                  }}
-                >
-                  Cancel
-                </button>
-              </div>
-            </>
-          )}
-
-          <hr style={{ margin: '1rem 0' }} />
-
-          <h2>Join an Existing Group</h2>
-          {!showJoinForm ? (
-            <button className="primary-btn" onClick={() => setShowJoinForm(true)}>
-              Join Group
-            </button>
-          ) : (
-            <form onSubmit={handleSendJoinRequest}>
-              <input
-                type="text"
-                className="input-field"
-                value={groupNameToJoin}
-                onChange={(e) => setGroupNameToJoin(e.target.value)}
-                placeholder="Enter group name to join"
-                disabled={isLoading}
-              />
-              <div className="form-actions">
-                <button 
-                  type="submit" 
-                  className="primary-btn"
-                  disabled={isLoading}
-                >
-                  {isLoading ? 'Joining...' : 'Send Request'}
-                </button>
-                <button
-                  type="button"
-                  className="cancel-btn"
-                  onClick={() => {
-                    setShowJoinForm(false);
-                    setGroupNameToJoin('');
-                    setJoinMessage('');
-                  }}
-                  disabled={isLoading}
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
-
-          {joinMessage && (
-            <div 
-              className={`message ${joinMessageType === 'success' ? 'success' : 'error'}`}
-              style={{
-                marginTop: '1rem',
-                padding: '0.5rem',
-                borderRadius: '4px',
-                backgroundColor: joinMessageType === 'success' ? '#d4edda' : '#f8d7da',
-                color: joinMessageType === 'success' ? '#155724' : '#721c24',
-                border: `1px solid ${joinMessageType === 'success' ? '#c3e6cb' : '#f5c6cb'}`
-              }}
+        {!showForm ? (
+          <button className="primary-btn" onClick={() => setShowForm(true)}>
+            Create Group
+          </button>
+        ) : (
+          <>
+            <input
+              type="text"
+              className="input-field"
+              value={newGroupName}
+              onChange={(e) => setNewGroupName(e.target.value)}
+              placeholder="Group Name"
+            />
+            <input
+              type="text"
+              className="input-field"
+              value={courseName}
+              onChange={(e) => setCourseName(e.target.value)}
+              placeholder="Course Name"
+            />
+            <textarea
+              className="input-field"
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Description"
+            />
+            <input
+              type="number"
+              min="1"
+              className="input-field"
+              value={maxParticipants}
+              onChange={(e) => setMaxParticipants(e.target.value)}
+              placeholder="Max Participants"
+            />
+            <select
+              className="input-field"
+              value={studyTimePeriod}
+              onChange={(e) => setStudyTimePeriod(e.target.value)}
             >
-              {joinMessage}
+              <option>Flexible</option>
+              <option>Morning</option>
+              <option>Afternoon</option>
+              <option>Evening</option>
+            </select>
+
+            <div className="form-actions">
+              <button className="primary-btn" onClick={handleCreateGroup}>
+                Create
+              </button>
+              <button
+                className="cancel-btn"
+                onClick={() => {
+                  setShowForm(false);
+                  resetCreateForm();
+                }}
+              >
+                Cancel
+              </button>
             </div>
-          )}
-        </div>
+          </>
+        )}
+
+        <hr style={{ margin: '1rem 0' }} />
+
+        <h2>Join an Existing Group</h2>
+        {!showJoinForm ? (
+          <button className="primary-btn" onClick={() => setShowJoinForm(true)}>
+            Join Group
+          </button>
+        ) : (
+          <form onSubmit={handleSendJoinRequest}>
+            <input
+              type="text"
+              className="input-field"
+              value={groupNameToJoin}
+              onChange={(e) => setGroupNameToJoin(e.target.value)}
+              placeholder="Enter group name to join"
+              disabled={isLoading}
+            />
+            <div className="form-actions">
+              <button 
+                type="submit" 
+                className="primary-btn"
+                disabled={isLoading}
+              >
+                {isLoading ? 'Joining...' : 'Send Request'}
+              </button>
+              <button
+                type="button"
+                className="cancel-btn"
+                onClick={() => {
+                  setShowJoinForm(false);
+                  setGroupNameToJoin('');
+                  setJoinMessage('');
+                }}
+                disabled={isLoading}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
+
+        {joinMessage && (
+          <div 
+            className={`message ${joinMessageType === 'success' ? 'success' : 'error'}`}
+            style={{
+              marginTop: '1rem',
+              padding: '0.5rem',
+              borderRadius: '4px',
+              backgroundColor: joinMessageType === 'success' ? '#d4edda' : '#f8d7da',
+              color: joinMessageType === 'success' ? '#155724' : '#721c24',
+              border: `1px solid ${joinMessageType === 'success' ? '#c3e6cb' : '#f5c6cb'}`
+            }}
+          >
+            {joinMessage}
+          </div>
+        )}
+      </div>
     </div>
   );
 };
