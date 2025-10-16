@@ -1,6 +1,8 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const logger = require('./utils/logger');
+const requestLogger = require('./middleware/requestLogger');
 require('dotenv').config();
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs'); // Ensure you have bcryptjs installed for password hashing
@@ -11,17 +13,19 @@ const app = express();
 // Middleware
 app.use(cors());
 app.use(express.json());
+app.use(requestLogger);
 
-console.log("Connecting to Mongo URI:", process.env.MONGO_URI);
+logger.info('Starting server');
+logger.debug('Connecting to Mongo URI:', process.env.MONGO_URI);
 
 // Connect to MongoDB
 mongoose.connect(process.env.MONGO_URI, {
   useNewUrlParser: true,
   useUnifiedTopology: true
 })
-.then(() => console.log('MongoDB Connected'))
+.then(() => logger.info('MongoDB Connected'))
 .catch(err => {
-  console.error('MongoDB connection error:', err);
+  logger.error('MongoDB connection error:', err);
   process.exit(1); // Exit the process if MongoDB is not connected
 });
 
@@ -62,7 +66,7 @@ app.post('/api/auth/register', async (req, res) => {
     res.status(201).json({ token, user: newUser });
 
   } catch (err) {
-    console.error("Registration error:", err);
+    logger.error('Registration error:', err);
     res.status(500).json({ error: 'Server error, please try again' });
   }
 });
@@ -103,7 +107,7 @@ app.post('/api/auth/login', async (req, res) => {
     });
 
   } catch (err) {
-    console.error('Login error:', err);
+    logger.error('Login error:', err);
     res.status(500).json({ error: 'Server error during login' });
   }
 });
@@ -115,4 +119,13 @@ app.use('/api/messages', require('./routes/messageRoutes'));
 
 // Start server
 const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+app.listen(PORT, () => logger.info(`Server running on port ${PORT}`));
+
+// Process-level error handlers
+process.on('unhandledRejection', (reason) => {
+  logger.error('Unhandled Promise Rejection:', reason);
+});
+
+process.on('uncaughtException', (err) => {
+  logger.error('Uncaught Exception:', err);
+});
