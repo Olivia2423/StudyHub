@@ -3,7 +3,6 @@ const mongoose = require('mongoose');
 const messageSchema = new mongoose.Schema({
   content: {
     type: String,
-    required: true,
     trim: true,
     maxlength: 1000
   },
@@ -15,6 +14,23 @@ const messageSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'StudyGroup',
     required: true
+  },
+  // File attachments
+  attachments: [{
+    filename: String,
+    originalName: String,
+    filePath: String,
+    fileType: String,
+    fileSize: Number,
+    uploadedAt: {
+      type: Date,
+      default: Date.now
+    }
+  }],
+  messageType: {
+    type: String,
+    enum: ['text', 'file', 'image', 'mixed'],
+    default: 'text'
   },
   createdAt: {
     type: Date,

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import api from '../config/axios';
 import '../App.css';
 
 const Dashboard = () => {
@@ -45,17 +46,8 @@ const Dashboard = () => {
       }
       
       try {
-        const response = await fetch('http://localhost:3001/api/study-groups/', {
-          headers: {
-            Authorization: `Bearer ${await currentUser.getIdToken()}`,
-          },
-        });
-        
-        if (!response.ok) {
-          throw new Error(`Failed to fetch groups: ${response.status}`);
-        }
-        
-        const data = await response.json();
+        const response = await api.get('/study-groups/');
+        const data = response.data;
         console.log('Fetched groups:', data);
         
         // Handle different response formats
@@ -112,29 +104,15 @@ const Dashboard = () => {
     }
 
     try {
-      const res = await fetch('http://localhost:3001/api/study-groups/create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${await currentUser.getIdToken()}`,
-        },
-        body: JSON.stringify({
-          name: newGroupName,
-          courseName,
-          description,
-          maxParticipants: Number(maxParticipants),
-          studyTimePeriod,
-        }),
+      const response = await api.post('/study-groups/create', {
+        name: newGroupName,
+        courseName,
+        description,
+        maxParticipants: Number(maxParticipants),
+        studyTimePeriod,
       });
 
-      const txt = await res.text();
-      let created = {};
-      try { created = txt ? JSON.parse(txt) : {}; } catch {}
-
-      if (!res.ok) {
-        alert((created && created.error) || `Create failed (${res.status})`);
-        return;
-      }
+      const created = response.data;
 
       setGroups(prev => [created, ...prev]);
       resetCreateForm();
@@ -142,14 +120,9 @@ const Dashboard = () => {
 
       // best-effort refresh
       try {
-        const refresh = await fetch('http://localhost:3001/api/study-groups/', {
-          headers: { Authorization: `Bearer ${await currentUser.getIdToken()}` },
-        });
-        if (refresh.ok) {
-          const dataTxt = await refresh.text();
-          const data = dataTxt ? JSON.parse(dataTxt) : [];
-          setGroups(Array.isArray(data) ? data : data.groups || []);
-        }
+        const refresh = await api.get('/study-groups/');
+        const data = refresh.data;
+        setGroups(Array.isArray(data) ? data : data.groups || []);
       } catch {}
     } catch (e) {
       console.error('Create request failed:', e);
@@ -166,19 +139,7 @@ const Dashboard = () => {
     if (!window.confirm('Delete this group? This cannot be undone.')) return;
 
     try {
-      const res = await fetch(`http://localhost:3001/api/study-groups/${id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${await currentUser.getIdToken()}` },
-      });
-
-      const txt = await res.text();
-      let data = {};
-      try { data = txt ? JSON.parse(txt) : {}; } catch {}
-
-      if (!res.ok) {
-        alert(data.error || `Delete failed (${res.status})`);
-        return;
-      }
+      await api.delete(`/study-groups/${id}`);
 
       setGroups(prev => prev.filter(g => (g._id || g.id) !== id));
       if (editingId === id) {
@@ -218,29 +179,15 @@ const Dashboard = () => {
     }
 
     try {
-      const res = await fetch(`http://localhost:3001/api/study-groups/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${await currentUser.getIdToken()}`,
-        },
-        body: JSON.stringify({
-          name: editForm.name,
-          courseName: editForm.courseName,
-          description: editForm.description,
-          maxParticipants: Number(editForm.maxParticipants),
-          studyTimePeriod: editForm.studyTimePeriod,
-        }),
+      const response = await api.put(`/study-groups/${id}`, {
+        name: editForm.name,
+        courseName: editForm.courseName,
+        description: editForm.description,
+        maxParticipants: Number(editForm.maxParticipants),
+        studyTimePeriod: editForm.studyTimePeriod,
       });
 
-      const txt = await res.text();
-      let updated = {};
-      try { updated = txt ? JSON.parse(txt) : {}; } catch {}
-
-      if (!res.ok) {
-        alert((updated && updated.error) || `Update failed (${res.status})`);
-        return;
-      }
+      const updated = response.data;
 
       setGroups(prev =>
         prev.map(g => ((g._id || g.id) === id ? updated : g))
@@ -272,17 +219,8 @@ const Dashboard = () => {
 
     try {
       // First, find all groups to search for the one with matching name
-      const allGroupsResponse = await fetch('http://localhost:3001/api/study-groups/', {
-        headers: {
-          Authorization: `Bearer ${await currentUser.getIdToken()}`,
-        },
-      });
-
-      if (!allGroupsResponse.ok) {
-        throw new Error('Failed to fetch groups');
-      }
-
-      const allGroups = await allGroupsResponse.json();
+      const allGroupsResponse = await api.get('/study-groups/');
+      const allGroups = allGroupsResponse.data;
       const targetGroup = allGroups.find(group => 
         group.name && group.name.toLowerCase() === groupNameToJoin.trim().toLowerCase()
       );
@@ -308,30 +246,12 @@ const Dashboard = () => {
       }
 
       // Join the group
-      const joinResponse = await fetch(`http://localhost:3001/api/study-groups/${targetGroup._id}/join`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${await currentUser.getIdToken()}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      if (!joinResponse.ok) {
-        const errorData = await joinResponse.json();
-        throw new Error(errorData.error || 'Failed to join group');
-      }
+      await api.post(`/study-groups/${targetGroup._id}/join`);
 
       // Success! Refresh the groups list
-      const refreshResponse = await fetch('http://localhost:3001/api/study-groups/', {
-        headers: {
-          Authorization: `Bearer ${await currentUser.getIdToken()}`,
-        },
-      });
-
-      if (refreshResponse.ok) {
-        const refreshData = await refreshResponse.json();
-        setGroups(Array.isArray(refreshData) ? refreshData : refreshData.groups || []);
-      }
+      const refreshResponse = await api.get('/study-groups/');
+      const refreshData = refreshResponse.data;
+      setGroups(Array.isArray(refreshData) ? refreshData : refreshData.groups || []);
 
       setJoinMessage(`Successfully joined "${groupNameToJoin}"! You can now access the group discussion.`);
       setJoinMessageType('success');

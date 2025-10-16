@@ -1,13 +1,25 @@
 const admin = require('firebase-admin');
 
-// Initialize Firebase Admin SDK with minimal config
+// Initialize Firebase Admin SDK with service account from environment
 if (!admin.apps.length) {
   try {
-    admin.initializeApp({
-      projectId: "studyhub-6d1d9",
-    });
+    const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT 
+      ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)
+      : null;
+
+    if (serviceAccount) {
+      admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount),
+        projectId: serviceAccount.project_id,
+      });
+      console.log('✅ Firebase Admin SDK initialized successfully');
+    } else {
+      console.warn('⚠️  FIREBASE_SERVICE_ACCOUNT not found in environment variables');
+      console.warn('⚠️  Using mock authentication - NOT FOR PRODUCTION!');
+    }
   } catch (error) {
-    console.log('Firebase Admin already initialized or error:', error.message);
+    console.error('❌ Firebase Admin initialization error:', error.message);
+    console.warn('⚠️  Falling back to mock authentication');
   }
 }
 
@@ -20,18 +32,33 @@ module.exports = async (req, res, next) => {
   }
 
   try {
-    // For now, let's create a mock user for testing
-    // In production, you'd verify the Firebase token here
-    req.user = {
-      userId: 'test-user-id',
-      email: 'test@example.com',
-      name: 'Test User',
-      firebaseUid: 'test-user-id'
-    };
-    
-    next();
+    // If Firebase Admin is properly initialized, verify the token
+    if (admin.apps.length > 0 && process.env.FIREBASE_SERVICE_ACCOUNT) {
+      const decodedToken = await admin.auth().verifyIdToken(token);
+      
+      req.user = {
+        userId: decodedToken.uid,
+        firebaseUid: decodedToken.uid,
+        email: decodedToken.email,
+        name: decodedToken.name || decodedToken.email?.split('@')[0],
+        emailVerified: decodedToken.email_verified
+      };
+      
+      console.log('✅ Token verified for user:', req.user.email);
+      next();
+    } else {
+      // Fallback to mock user for development/testing
+      console.warn('⚠️  Using mock authentication - token not verified!');
+      req.user = {
+        userId: 'test-user-id',
+        email: 'test@example.com',
+        name: 'Test User',
+        firebaseUid: 'test-user-id'
+      };
+      next();
+    }
   } catch (err) {
-    console.error('Firebase token verification error:', err);
-    res.status(401).json({ error: 'Token is not valid' });
+    console.error('❌ Firebase token verification error:', err.message);
+    res.status(401).json({ error: 'Token is not valid or expired' });
   }
 };

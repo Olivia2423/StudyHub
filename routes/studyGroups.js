@@ -150,6 +150,12 @@ router.post('/:groupId/join', auth, async (req, res) => {
     const already = group.members.some(m => String(m) === String(userId));
     if (!already) {
       group.members.push(userId);
+      
+      // Ensure required fields exist before saving
+      if (!group.courseName) {
+        group.courseName = group.name || 'General Study Group';
+      }
+      
       await group.save();
     }
 

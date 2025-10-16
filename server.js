@@ -12,14 +12,20 @@ const app = express();
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
-    origin: "http://localhost:3000",
+    origin: ["http://localhost:3000", "http://localhost:3002", "http://localhost:3003"],
     methods: ["GET", "POST"]
   }
 });
 
 // Middleware
-app.use(cors());
+app.use(cors({
+  origin: ["http://localhost:3000", "http://localhost:3002", "http://localhost:3003"],
+  credentials: true
+}));
 app.use(express.json());
+
+// Serve uploaded files statically
+app.use('/uploads', express.static('uploads'));
 
 console.log("Connecting to Mongo URI:", process.env.MONGO_URI);
 
@@ -128,6 +134,7 @@ io.on('connection', (socket) => {
 
   // Join a study group room with user info
   socket.on('join-group', (data) => {
+    console.log('📥 Received join-group data:', data);
     const { groupId, userId, userName } = data;
     socket.join(groupId);
     socket.groupId = groupId;
