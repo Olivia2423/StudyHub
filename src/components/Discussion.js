@@ -15,8 +15,12 @@ const Discussion = () => {
   const [loading, setLoading] = useState(true);
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState('');
+  const [searchText, setSearchText] = useState('');
+  const [editingId, setEditingId] = useState(null);
+  const [editingText, setEditingText] = useState('');
   const socketRef = useRef(null);
   const messagesEndRef = useRef(null);
+  const messageRefs = useRef({});
   
   // File upload state
   const [selectedFiles, setSelectedFiles] = useState([]);
@@ -55,6 +59,16 @@ const Discussion = () => {
           }
           return prev;
         });
+      });
+
+      // Listen for edits
+      socketRef.current.on('message-edited', (updated) => {
+        setMessages(prev => prev.map(m => m._id === updated._id ? { ...m, ...updated } : m));
+      });
+
+      // Listen for deletions
+      socketRef.current.on('message-deleted', (deleted) => {
+        setMessages(prev => prev.map(m => m._id === deleted._id ? { ...m, ...deleted } : m));
       });
 
 
@@ -131,6 +145,76 @@ const Discussion = () => {
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Live scroll to first matching local message when typing
+  useEffect(() => {
+    const q = searchText.trim().toLowerCase();
+    if (!q) return;
+    const idx = messages.findIndex(m => {
+      const text = (m.content || '').toLowerCase();
+      const names = (m.attachments || []).map(a => (a.originalName || '').toLowerCase());
+      return text.includes(q) || names.some(n => n.includes(q));
+    });
+    if (idx !== -1) {
+      const id = messages[idx]._id;
+      const el = messageRefs.current[id];
+      if (el && typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  }, [searchText, messages]);
+
+  const isOwner = () => {
+    const uid = currentUser?.uid;
+    if (!uid || !groupInfo) return false;
+    if (typeof groupInfo.creator === 'string') return groupInfo.creator === uid;
+    if (groupInfo.creator && groupInfo.creator.firebaseUid) return groupInfo.creator.firebaseUid === uid;
+    if (groupInfo.creator && groupInfo.creator._id) return String(groupInfo.creator._id) === String(uid);
+    return false;
+  };
+
+  const canEdit = (m) => {
+    const uid = currentUser?.uid;
+    if (!uid) return false;
+    const isAuthor = m.author === uid;
+    const withinWindow = (Date.now() - new Date(m.createdAt).getTime()) <= 10 * 60 * 1000;
+    return (isAuthor && withinWindow) || isOwner();
+  };
+
+  const canDelete = (m) => {
+    const uid = currentUser?.uid;
+    if (!uid) return false;
+    const isAuthor = m.author === uid;
+    const withinWindow = (Date.now() - new Date(m.createdAt).getTime()) <= 10 * 60 * 1000;
+    return (isAuthor && withinWindow) || isOwner();
+  };
+
+  const startEdit = (m) => {
+    setEditingId(m._id);
+    setEditingText(m.content || '');
+  };
+
+  const submitEdit = async (m) => {
+    if (!editingText.trim()) return;
+    try {
+      const { data } = await axios.patch(`/messages/${groupId}/${m._id}`, { content: editingText.trim() });
+      setMessages(prev => prev.map(x => x._id === m._id ? { ...x, ...data } : x));
+      setEditingId(null);
+      setEditingText('');
+    } catch (err) {
+      setError(err.response?.data?.error || 'Failed to edit message');
+    }
+  };
+
+  const deleteMessage = async (m) => {
+    if (!window.confirm('Delete this message?')) return;
+    try {
+      const { data } = await axios.delete(`/messages/${groupId}/${m._id}`, { data: { reason: isOwner() ? 'moderator-delete' : 'author-delete' } });
+      setMessages(prev => prev.map(x => x._id === m._id ? { ...x, ...data } : x));
+    } catch (err) {
+      setError(err.response?.data?.error || 'Failed to delete message');
     }
   };
 
@@ -298,9 +382,11 @@ const Discussion = () => {
             </div>
           )}
         </div>
-        <Button variant="outline-secondary" onClick={() => navigate('/dashboard')}>
-          ← Back to Dashboard
-        </Button>
+        <div className="d-flex align-items-center gap-2">
+          <Button variant="outline-secondary" onClick={() => navigate('/dashboard')}>
+            ← Back to Dashboard
+          </Button>
+        </div>
       </div>
 
       {error && (
@@ -345,7 +431,7 @@ const Discussion = () => {
           ) : (
             <div>
               {messages.map((message) => (
-                <div key={message._id} className="mb-3 p-3" style={{ 
+                <div key={message._id} ref={(el)=>{ if (el) messageRefs.current[message._id] = el; }} className="mb-3 p-3" style={{ 
                   backgroundColor: message.author === currentUser?.uid ? '#e3f2fd' : '#f5f5f5',
                   borderRadius: '8px',
                   marginLeft: message.author === currentUser?.uid ? '20px' : '0',
@@ -359,14 +445,51 @@ const Discussion = () => {
                       <small className="text-muted ms-2">
                         {formatTimestamp(message.createdAt)}
                       </small>
+                      {message.editedAt && (
+                        <small className="text-muted ms-2">(Edited)</small>
+                      )}
+                      {message.isDeleted && (
+                        <small className="text-muted ms-2">(Deleted)</small>
+                      )}
+                    </div>
+                    <div>
+                      {!message.isDeleted && canEdit(message) && (
+                        <>
+                          {editingId === message._id ? (
+                            <>
+                              <Button size="sm" variant="success" className="me-2" onClick={()=>submitEdit(message)}>Save</Button>
+                              <Button size="sm" variant="outline-secondary" onClick={()=>{ setEditingId(null); setEditingText(''); }}>Cancel</Button>
+                            </>
+                          ) : (
+                            <Button size="sm" variant="outline-primary" className="me-2" onClick={()=>startEdit(message)}>Edit</Button>
+                          )}
+                        </>
+                      )}
+                      {!message.isDeleted && canDelete(message) && (
+                        <Button size="sm" variant="outline-danger" onClick={()=>deleteMessage(message)}>Delete</Button>
+                      )}
                     </div>
                   </div>
                   <div className="mt-2" style={{ whiteSpace: 'pre-wrap' }}>
-                    {message.content}
+                    {message.isDeleted ? (
+                      <span className="text-muted">Message deleted by {message.deletedBy === currentUser?.uid ? 'you' : 'author'}.</span>
+                    ) : (
+                      editingId === message._id ? (
+                        <Form.Control
+                          as="textarea"
+                          rows={2}
+                          value={editingText}
+                          onChange={(e)=>setEditingText(e.target.value)}
+                          maxLength={1000}
+                        />
+                      ) : (
+                        message.content
+                      )
+                    )}
                   </div>
                   
                   {/* Display attachments */}
-                  {message.attachments && message.attachments.length > 0 && (
+                  {!message.isDeleted && message.attachments && message.attachments.length > 0 && (
                     <div className="mt-2">
                       {message.attachments.map((attachment, index) => (
                         <div key={index} className="mb-2">
@@ -430,6 +553,22 @@ const Discussion = () => {
               </small>
             </div>
           )}
+        </Card.Body>
+      </Card>
+
+      {/* Local Search above message composer */}
+      <Card className="mb-3" style={{ background: '#f8fafc', border: '1px solid #e5e7eb' }}>
+        <Card.Body>
+          <Form.Group>
+            <Form.Control
+              type="text"
+              className="form-control"
+              style={{ borderWidth: 2, borderColor: '#94a3b8', borderRadius: 12 }}
+              placeholder="Search messages"
+              value={searchText}
+              onChange={(e)=>setSearchText(e.target.value)}
+            />
+          </Form.Group>
         </Card.Body>
       </Card>
 
