@@ -57,7 +57,4 @@ progressSchema.pre('save', function(next) {
   next();
 });
 
-// Index for efficient querying by userId
-progressSchema.index({ userId: 1 });
-
 module.exports = mongoose.model('Progress', progressSchema);
