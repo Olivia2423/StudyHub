@@ -405,16 +405,42 @@ const Dashboard = () => {
           visibleGroups.length ? (
             visibleGroups.map(group => {
                 const gid = group._id || group.id;
+                const memberCount = Array.isArray(group.members) ? group.members.length : 1;
+                const maxMembers = group.maxParticipants ?? '—';
+                const creatorName = group.creator?.name || group.creator?.email || 'Group creator';
+                const safeDescription = (group.description && group.description.trim().length)
+                  ? group.description.trim()
+                  : 'Add a short description so members know what to focus on.';
+                const sessionCount = Array.isArray(group.sessions) ? group.sessions.length : 0;
               return (
                 <div key={gid} className="group-card">
-                  <h3 className="title">{group.name}</h3>
-                  <div className="muted">{group.courseName || '—'}</div>
-                  <div style={{ marginTop: 8 }}>
-                    <span className="muted">Members: {(group.members?.length)||1}/{group.maxParticipants ?? '-'}</span>
+                  <div className="group-card__header">
+                    <div>
+                      <h3 className="title">{group.name}</h3>
+                      <p className="group-card__description">{safeDescription}</p>
+                    </div>
+                    <span className="group-card__badge">{group.studyTimePeriod || 'Flexible'}</span>
                   </div>
-                  <div style={{ marginTop: 4 }}>
-                    <span className="muted">Study time: {group.studyTimePeriod || 'Flexible'}</span>
+
+                  <div className="group-card__snapshot">
+                    <div className="snapshot-item">
+                      <span className="snapshot-label">Course</span>
+                      <span className="snapshot-value">{group.courseName || 'Not set yet'}</span>
+                    </div>
+                    <div className="snapshot-item">
+                      <span className="snapshot-label">Members</span>
+                      <span className="snapshot-value">{memberCount}/{maxMembers}</span>
+                    </div>
+                    <div className="snapshot-item">
+                      <span className="snapshot-label">Sessions</span>
+                      <span className="snapshot-value">{sessionCount}</span>
+                    </div>
+                    <div className="snapshot-item">
+                      <span className="snapshot-label">Creator</span>
+                      <span className="snapshot-value">{creatorName}</span>
+                    </div>
                   </div>
+
                   <div className="actions">
                     <button className="primary-btn btn-sm" onClick={() => window.location.href = `/discussion/${gid}`}>Discussion</button>
                     <button className="cancel-btn btn-sm" onClick={() => handleDeleteGroup(gid)}>Delete</button>
