@@ -248,6 +248,7 @@ app.use('/api/study-groups', require('./routes/studyGroups'));
 app.use('/api/messages', require('./routes/messageRoutes'));
 app.use('/api/sessions', require('./routes/sessionRoutes'));
 app.use('/api/progress', require('./routes/progressRoutes'));
+app.use('/api/ai', require('./routes/aiRoutes'));
 
 // Start server
 const PORT = process.env.PORT || 3001;

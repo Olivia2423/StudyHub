@@ -22,6 +22,13 @@ const Discussion = () => {
   const messagesEndRef = useRef(null);
   const messageRefs = useRef({});
   
+  // AI Chat state
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiMessages, setAiMessages] = useState([]);
+  const [aiInput, setAiInput] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
+  const aiEndRef = useRef(null);
+  
   // File upload state
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [dragActive, setDragActive] = useState(false);
@@ -348,6 +355,47 @@ const Discussion = () => {
     }
   };
 
+  // AI Chat handlers
+  const handleAiSend = async (e) => {
+    e.preventDefault();
+    if (!aiInput.trim() || aiLoading) return;
+
+    const userMessage = { role: 'user', content: aiInput.trim() };
+    setAiMessages(prev => [...prev, userMessage]);
+    setAiInput('');
+    setAiLoading(true);
+
+    try {
+      const token = await currentUser.getIdToken();
+      const response = await axios.post('/ai/chat', {
+        message: userMessage.content,
+        conversationHistory: aiMessages,
+        groupContext: groupInfo ? { courseName: groupInfo.courseName || groupInfo.name } : null
+      }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      const aiMessage = { role: 'assistant', content: response.data.response };
+      setAiMessages(prev => [...prev, aiMessage]);
+    } catch (err) {
+      console.error('AI chat error:', err);
+      const errorMsg = { 
+        role: 'assistant', 
+        content: err.response?.data?.error || 'Sorry, I encountered an error. Please try again.' 
+      };
+      setAiMessages(prev => [...prev, errorMsg]);
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  // Auto-scroll AI chat
+  useEffect(() => {
+    if (aiOpen) {
+      aiEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [aiMessages, aiOpen]);
+
   if (loading) {
     return (
       <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '50vh' }}>
@@ -372,7 +420,7 @@ const Discussion = () => {
   }
 
   return (
-    <div className="container mt-4">
+    <div className="container mt-4" style={{ position: 'relative' }}>
       <div className="d-flex justify-content-between align-items-center mb-4">
         <div>
           <h2>💬 Group Discussion</h2>
@@ -383,6 +431,13 @@ const Discussion = () => {
           )}
         </div>
         <div className="d-flex align-items-center gap-2">
+          <Button 
+            variant={aiOpen ? "primary" : "outline-primary"} 
+            onClick={() => setAiOpen(!aiOpen)}
+            className="me-2"
+          >
+            🤖 {aiOpen ? 'Close' : 'Ask'} AI
+          </Button>
           <Button variant="outline-secondary" onClick={() => navigate('/dashboard')}>
             ← Back to Dashboard
           </Button>
@@ -674,6 +729,132 @@ const Discussion = () => {
           </Form>
         </Card.Body>
       </Card>
+
+      {/* AI Chat Sidebar */}
+      {aiOpen && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          right: 0,
+          width: '400px',
+          height: '100vh',
+          backgroundColor: 'white',
+          boxShadow: '-4px 0 12px rgba(0,0,0,0.15)',
+          zIndex: 1000,
+          display: 'flex',
+          flexDirection: 'column'
+        }}>
+          {/* Header */}
+          <div style={{
+            padding: '20px',
+            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            color: 'white',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center'
+          }}>
+            <h5 style={{ margin: 0 }}>🤖 AI Study Assistant</h5>
+            <Button 
+              variant="light" 
+              size="sm" 
+              onClick={() => setAiOpen(false)}
+              style={{ borderRadius: '50%', width: '32px', height: '32px', padding: 0 }}
+            >
+              ✕
+            </Button>
+          </div>
+
+          {/* Chat Messages */}
+          <div style={{
+            flex: 1,
+            overflowY: 'auto',
+            padding: '20px',
+            backgroundColor: '#f8f9fa'
+          }}>
+            {aiMessages.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '40px 20px', color: '#666' }}>
+                <div style={{ fontSize: '3rem', marginBottom: '16px' }}>🤖</div>
+                <h6>Hi! I'm your AI study assistant</h6>
+                <p style={{ fontSize: '0.9rem', marginTop: '8px' }}>
+                  Ask me anything about your studies, get explanations, or request study tips!
+                </p>
+              </div>
+            ) : (
+              <>
+                {aiMessages.map((msg, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      marginBottom: '16px',
+                      display: 'flex',
+                      justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start'
+                    }}
+                  >
+                    <div
+                      style={{
+                        maxWidth: '80%',
+                        padding: '12px 16px',
+                        borderRadius: '12px',
+                        backgroundColor: msg.role === 'user' ? '#667eea' : 'white',
+                        color: msg.role === 'user' ? 'white' : '#333',
+                        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                        whiteSpace: 'pre-wrap',
+                        wordBreak: 'break-word'
+                      }}
+                    >
+                      {msg.content}
+                    </div>
+                  </div>
+                ))}
+                {aiLoading && (
+                  <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '16px' }}>
+                    <div style={{
+                      padding: '12px 16px',
+                      borderRadius: '12px',
+                      backgroundColor: 'white',
+                      boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                    }}>
+                      <Spinner animation="border" size="sm" /> Thinking...
+                    </div>
+                  </div>
+                )}
+                <div ref={aiEndRef} />
+              </>
+            )}
+          </div>
+
+          {/* Input Form */}
+          <div style={{
+            padding: '16px',
+            borderTop: '1px solid #dee2e6',
+            backgroundColor: 'white'
+          }}>
+            <Form onSubmit={handleAiSend}>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <Form.Control
+                  type="text"
+                  placeholder="Ask me anything..."
+                  value={aiInput}
+                  onChange={(e) => setAiInput(e.target.value)}
+                  disabled={aiLoading}
+                  style={{ flex: 1 }}
+                />
+                <Button 
+                  type="submit" 
+                  variant="primary" 
+                  disabled={!aiInput.trim() || aiLoading}
+                  style={{ 
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    border: 'none'
+                  }}
+                >
+                  Send
+                </Button>
+              </div>
+            </Form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
