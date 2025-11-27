@@ -26,6 +26,8 @@ const Dashboard = () => {
   const [description, setDescription] = useState('');
   const [maxParticipants, setMaxParticipants] = useState(10);
   const [studyTimePeriod, setStudyTimePeriod] = useState('Flexible');
+  const [firstSessionDateTime, setFirstSessionDateTime] = useState('');
+  const [firstSessionLocation, setFirstSessionLocation] = useState('');
 
   // Inline edit state
   const [editingId, setEditingId] = useState(null);
@@ -90,6 +92,8 @@ const Dashboard = () => {
     setDescription('');
     setMaxParticipants(10);
     setStudyTimePeriod('Flexible');
+    setFirstSessionDateTime('');
+    setFirstSessionLocation('');
   };
 
   const handleCreateGroup = async () => {
@@ -102,6 +106,11 @@ const Dashboard = () => {
       alert('Please enter both Group Name and Course Name.');
       return;
     }
+        if (!firstSessionDateTime) {
+      alert('Please select a first session date & time.');
+      return;
+    }
+
 
     try {
       const response = await api.post('/study-groups/create', {
@@ -110,6 +119,8 @@ const Dashboard = () => {
         description,
         maxParticipants: Number(maxParticipants),
         studyTimePeriod,
+        firstSessionDateTime,
+        firstSessionLocation,
       });
 
       const created = response.data;
@@ -425,6 +436,24 @@ const Dashboard = () => {
               <option>Afternoon</option>
               <option>Evening</option>
             </select>
+
+            <label className="muted">First Session Date &amp; Time</label>
+            <input
+              type="datetime-local"
+              className="input-field"
+              value={firstSessionDateTime}
+              onChange={(e) => setFirstSessionDateTime(e.target.value)}
+            />
+
+            <label className="muted">First Session Location</label>
+            <input
+              type="text"
+              className="input-field"
+              value={firstSessionLocation}
+              onChange={(e) => setFirstSessionLocation(e.target.value)}
+              placeholder="e.g. Library room 204"
+            />
+
 
             <div className="form-actions">
               <button className="primary-btn" onClick={handleCreateGroup}>

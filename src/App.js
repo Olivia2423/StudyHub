@@ -1,19 +1,20 @@
-import React from 'react';
-import { BrowserRouter as Router, Route, Routes, Link } from 'react-router-dom';
-import { Navbar, Nav } from 'react-bootstrap';
-import Home from './components/Home';
-import About from './components/About';
-import Dashboard from './components/Dashboard';
-import Login from './components/auth/Login';
-import Register from './components/auth/Register';
-import ForgotPassword from './components/auth/ForgotPassword';
-import Progress from './components/Progress';
-import Discussion from './components/Discussion';
-import FlagIcon from './components/FlagIcon';
-import OwnerProfile from './components/OwnerProfile';
-import GroupDetails from './components/GroupDetails';
-import './App.css'; 
-import { AuthProvider, useAuth } from './context/AuthContext';
+import React from "react";
+import { BrowserRouter as Router, Route, Routes, Link } from "react-router-dom";
+import { Navbar, Nav } from "react-bootstrap";
+import Home from "./components/Home";
+import About from "./components/About";
+import Dashboard from "./components/Dashboard";
+import Login from "./components/auth/Login";
+import Register from "./components/auth/Register";
+import ForgotPassword from "./components/auth/ForgotPassword";
+import Progress from "./components/Progress";
+import Discussion from "./components/Discussion";
+import FlagIcon from "./components/FlagIcon";
+import OwnerProfile from "./components/OwnerProfile";
+import GroupDetails from "./components/GroupDetails";
+import CalendarPage from "./components/CalendarPage";
+import "./App.css";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 //import ProtectedRoute from './components/auth/ProtectedRoutes';
 
 function App() {
@@ -48,6 +49,9 @@ function AppContent() {
               <Nav.Link as={Link} to="/about" className="nav-link">
                 About
               </Nav.Link>
+              <Nav.Link as={Link} to="/calendar" className="nav-link">
+                Calendar
+              </Nav.Link>
               {currentUser && (
                 <>
                   <Nav.Link as={Link} to="/dashboard" className="nav-link">
@@ -75,7 +79,8 @@ function AppContent() {
                     title="Owner Profile"
                     aria-label="Owner Profile"
                   >
-                    👤 {currentUser?.displayName || currentUser?.email || "User"}
+                    👤{" "}
+                    {currentUser?.displayName || currentUser?.email || "User"}
                   </Nav.Link>
 
                   <Nav.Link onClick={logout} className="nav-link cta-pill">
@@ -109,6 +114,7 @@ function AppContent() {
           {/* Removed ProtectedRoute */}
           <Route path="/progress" element={<Progress />} />
           <Route path="/discussion/:groupId" element={<Discussion />} />
+          <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/reset" element={<ForgotPassword />} />

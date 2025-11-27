@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../config/axios';
+import AddSessionForm from '../components/AddSessionForm'; // ✅ you'll create this
 
 const GroupDetails = () => {
   const { groupId } = useParams();
@@ -17,12 +18,15 @@ const GroupDetails = () => {
     courseName: '',
     description: '',
     maxParticipants: 10,
-    studyTimePeriod: 'Flexible',
   });
   const [saving, setSaving] = useState(false);
 
+  // show / hide add-session form
+  const [showAddSession, setShowAddSession] = useState(false);
+
   const load = async () => {
-    setLoading(true); setErr('');
+    setLoading(true);
+    setErr('');
     try {
       const { data } = await api.get(`/study-groups/${groupId}`);
       setGroup(data);
@@ -31,7 +35,6 @@ const GroupDetails = () => {
         courseName: data?.courseName || '',
         description: data?.description || '',
         maxParticipants: data?.maxParticipants ?? 10,
-        studyTimePeriod: data?.studyTimePeriod || 'Flexible',
       });
     } catch (e) {
       setErr(e?.response?.data?.error || 'Failed to load group');
@@ -50,7 +53,7 @@ const GroupDetails = () => {
         courseName: form.courseName,
         description: form.description,
         maxParticipants: Number(form.maxParticipants),
-        studyTimePeriod: form.studyTimePeriod,
+        // ❌ studyTimePeriod removed – we no longer edit it
       });
       setGroup(data);
       setEditing(false);
@@ -80,6 +83,37 @@ const GroupDetails = () => {
   }
   if (!group) return null;
 
+  // --- helpers for robust display ---
+  const ownerName =
+    (group?.creator && typeof group.creator === 'object' && group.creator.name)
+      ? group.creator.name
+      : (group?.creatorName || 'Unknown');
+
+  const ownerEmail =
+    (group?.creator && typeof group.creator === 'object' && group.creator.email)
+      ? group.creator.email
+      : null;
+
+  const members = Array.isArray(group?.members) ? group.members : [];
+
+  const renderMember = (m, i) => {
+    // m can be an object (populated) or a string (UID)
+    if (m && typeof m === 'object') {
+      return (
+        <li key={m._id || i} style={{ padding: '8px 0', borderTop: '1px solid var(--border-color)' }}>
+          <strong>{m.name || '(No name)'}</strong>
+          {m.email ? <span className="muted"> — {m.email}</span> : null}
+        </li>
+      );
+    }
+    // string UID fallback
+    return (
+      <li key={m || i} style={{ padding: '8px 0', borderTop: '1px solid var(--border-color)' }}>
+        <strong>Member</strong> <span className="muted">— {String(m)}</span>
+      </li>
+    );
+  };
+
   return (
     <div className="dashboard">
       {/* Hero */}
@@ -93,9 +127,17 @@ const GroupDetails = () => {
             Go to Discussion
           </button>
           {!editing ? (
-            <button className="primary-btn btn-sm" onClick={() => setEditing(true)}>
-              Edit
-            </button>
+            <>
+              <button className="primary-btn btn-sm" onClick={() => setEditing(true)}>
+                Edit
+              </button>
+              <button
+                className="primary-btn btn-sm"
+                onClick={() => setShowAddSession(true)}
+              >
+                Add Session
+              </button>
+            </>
           ) : (
             <>
               <button className="primary-btn btn-sm" onClick={handleSave} disabled={saving}>
@@ -119,13 +161,13 @@ const GroupDetails = () => {
             <>
               <div className="muted" style={{ marginBottom: 8 }}>
                 Course: <strong>{group.courseName || '—'}</strong>
-                &nbsp;•&nbsp; Members: <strong>{group.members?.length || 0}/{group.maxParticipants ?? '-'}</strong>
-                &nbsp;•&nbsp; Study time: {group.studyTimePeriod || 'Flexible'}
+                &nbsp;•&nbsp; Members: <strong>{members.length || 0}/{group.maxParticipants ?? '-'}</strong>
+                {/* ❌ Study time removed from display */}
               </div>
 
               <div className="muted" style={{ marginBottom: 12 }}>
-                Owner: <strong>{group?.creator?.name || 'Unknown'}</strong>
-                {group?.creator?.email ? <> ({group.creator.email})</> : null}
+                Owner: <strong>{ownerName}</strong>
+                {ownerEmail ? <> ({ownerEmail})</> : null}
               </div>
 
               <div style={{ marginBottom: 16 }}>
@@ -137,18 +179,27 @@ const GroupDetails = () => {
 
               <div>
                 <h4 style={{ margin: '4px 0' }}>Members</h4>
-                {(group.members || []).length === 0 ? (
+                {members.length === 0 ? (
                   <div className="muted">No members yet.</div>
                 ) : (
                   <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                    {group.members.map(m => (
-                      <li key={m._id} style={{ padding: '8px 0', borderTop: '1px solid var(--border-color)' }}>
-                        <strong>{m.name}</strong> <span className="muted">— {m.email}</span>
-                      </li>
-                    ))}
+                    {members.map((m, i) => renderMember(m, i))}
                   </ul>
                 )}
               </div>
+
+              {showAddSession && (
+                <div style={{ marginTop: 24 }}>
+                  <h4 style={{ margin: '4px 0' }}>Add Session</h4>
+                  <AddSessionForm
+                    groupId={group._id}
+                    onCreated={() => {
+                      setShowAddSession(false);
+                      load(); // refresh group details (including sessions if you show them later)
+                    }}
+                  />
+                </div>
+              )}
             </>
           ) : (
             <>
@@ -192,17 +243,6 @@ const GroupDetails = () => {
                 placeholder="Max participants"
               />
 
-              <label className="muted">Study Time</label>
-              <select
-                className="input-field"
-                value={form.studyTimePeriod}
-                onChange={(e) => setForm(f => ({ ...f, studyTimePeriod: e.target.value }))}
-              >
-                <option>Flexible</option>
-                <option>Morning</option>
-                <option>Afternoon</option>
-                <option>Evening</option>
-              </select>
             </>
           )}
         </div>
