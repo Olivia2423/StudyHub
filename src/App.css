@@ -351,64 +351,6 @@ body {
 .group-card .muted { color: var(--text-secondary); font-size: 0.9rem; }
 .group-card .actions { display: flex; gap: 8px; margin-top: 10px; }
 
-.group-card__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.group-card__description {
-  margin-top: 6px;
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.group-card__badge {
-  background: rgba(79, 70, 229, 0.1);
-  color: var(--brand-primary);
-  border: 1px solid rgba(79, 70, 229, 0.2);
-  border-radius: 999px;
-  padding: 6px 12px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  white-space: nowrap;
-}
-
-.group-card__snapshot {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 12px;
-  margin: 14px 0;
-}
-
-.snapshot-item {
-  background: #f8fafc;
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  padding: 10px 12px;
-}
-
-.snapshot-label {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-secondary);
-}
-
-.snapshot-value {
-  display: block;
-  margin-top: 4px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
 /* Skeletons */
 .skeleton {
   background: linear-gradient(90deg, #f2f4f8 25%, #e9edf3 37%, #f2f4f8 63%);

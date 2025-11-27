@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Form, Button, Card, Alert } from 'react-bootstrap';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import axios from '../../config/axios';
 
 function Login() {
   const [email, setEmail] = useState('');
@@ -10,19 +9,18 @@ function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const { setCurrentUser } = useAuth();
+  const { login } = useAuth();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
       setError('');
       setLoading(true);
-      const response = await axios.post('/auth/login', { email, password });
-      localStorage.setItem('token', response.data.token);
-      setCurrentUser(response.data.user);
+      await login(email, password);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to log in');
+      setError('Failed to log in. Please check your credentials.');
+      console.error('Login error:', err);
     }
     setLoading(false);
   };

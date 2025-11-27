@@ -1,15 +1,42 @@
 const express = require('express');
 const router = express.Router();
+const mongoose = require('mongoose');
 const StudyGroup = require('../models/StudyGroup');
-const auth = require('../middleware/auth');
+const auth = require('../middleware/firebaseAuth');
 
 // LIST groups
+
 router.get('/', auth, async (req, res) => {
   try {
-    const groups = await StudyGroup.find({})
-      .populate('creator', 'name email')
-      .populate('members', 'name email')
-      .lean();
+    let query = {};
+    const owner = req.query.owner;
+    const userId = req.user?.firebaseUid || req.user?.userId;
+
+    if (!userId) {
+      console.error('No user ID found in token:', req.user);
+      return res.status(401).json({ error: 'Invalid user token' });
+    }
+
+    if (owner) {
+      if (owner === 'me') {
+        // Return groups where user is creator OR member
+        // Handle both ObjectIds and Firebase UIDs
+        query.$or = [
+          { creator: userId },
+          { creator: mongoose.Types.ObjectId.isValid(userId) ? new mongoose.Types.ObjectId(userId) : userId },
+          { members: userId },
+          { members: mongoose.Types.ObjectId.isValid(userId) ? new mongoose.Types.ObjectId(userId) : userId }
+        ];
+      } else {
+        query.creator = owner;
+      }
+    } else {
+      // If no owner specified, return all groups (for browsing/joining)
+      query = {};
+    }
+
+    const groups = await StudyGroup.find(query).lean();
+
     return res.json(groups);
   } catch (err) {
     console.error('GET /api/study-groups error:', err);
@@ -17,33 +44,38 @@ router.get('/', auth, async (req, res) => {
   }
 });
 
-// Get a specific study group
+// Get a specific study group (owner or member can view)
 router.get('/:groupId', auth, async (req, res) => {
   try {
     const group = await StudyGroup.findById(req.params.groupId)
       .populate('creator', 'name email')
       .populate('members', 'name email');
-    
+
     if (!group) {
       return res.status(404).json({ error: 'Study group not found' });
     }
 
     // Get user ID from token payload
-    const userId = req.user.userId || req.user.id || req.user._id;
+    const userId = req.user?.userId || req.user?.id || req.user?._id || req.user?.user?.id || req.user?.user?._id;
     if (!userId) {
       console.error('No user ID found in token:', req.user);
       return res.status(401).json({ error: 'Invalid user token' });
     }
 
-    // Check if user is a member
-    const isMember = group.members.some(member => member._id.toString() === userId.toString());
-    if (!isMember) {
-      return res.status(403).json({ error: 'Access denied. You are not a member of this group.' });
+    // Check if user is owner or member
+    const isOwner = String(group.creator?._id || group.creator) === String(userId);
+    const isMember = group.members.some(m => String(m?._id || m) === String(userId));
+
+    if (!isOwner && !isMember) {
+      return res.status(403).json({ error: 'Access denied. You are not a member or owner of this group.' });
     }
 
     res.json(group);
   } catch (error) {
     console.error('Error fetching study group:', error);
+    if (error?.name === 'CastError') {
+      return res.status(400).json({ error: 'Invalid group id' });
+    }
     res.status(500).json({ error: 'Error fetching study group' });
   }
 });
@@ -57,14 +89,14 @@ router.post('/create', auth, async (req, res) => {
     const courseNameRaw = req.body.courseName ?? req.body.course;
     const courseName = typeof courseNameRaw === 'string' ? courseNameRaw.trim() : '';
 
-    // normalize user id from token (keeping your working version)
-    const userId = req.user?.userId || req.user?.id || req.user?._id || req.user?.user?.id || req.user?.user?._id;
+    // normalize user id from Firebase token
+    const userId = req.user?.firebaseUid || req.user?.userId;
 
     if (!userId) {
       console.error('No user ID found in token:', req.user);
       return res.status(401).json({ error: 'Invalid user token' });
     }
-    
+
     if (!name || !courseName) {
       return res.status(400).json({ error: 'name and courseName are required' });
     }
@@ -85,11 +117,8 @@ router.post('/create', auth, async (req, res) => {
       members: [userId],
     }).save();
 
-    // 2) re-query + populate + lean
-    const populated = await StudyGroup.findById(created._id)
-      .populate('creator', 'name email')
-      .populate('members', 'name email')
-      .lean();
+    // 2) re-query + lean
+    const populated = await StudyGroup.findById(created._id).lean();
 
     // 3) respond
     return res.status(201).json(populated);
@@ -110,21 +139,32 @@ router.post('/:groupId/join', auth, async (req, res) => {
       return res.status(404).json({ error: 'Group not found' });
     }
 
-    // Get user ID from token payload  
-    const userId = req.user.userId || req.user.id || req.user._id;
+    // Get user ID from token payload
+    const userId = req.user?.userId || req.user?.id || req.user?._id || req.user?.user?.id || req.user?.user?._id;
     if (!userId) {
       console.error('No user ID found in token:', req.user);
       return res.status(401).json({ error: 'Invalid user token' });
     }
 
     // Only add if not already a member
-    if (!group.members.includes(userId)) {
+    const already = group.members.some(m => String(m) === String(userId));
+    if (!already) {
       group.members.push(userId);
+      
+      // Ensure required fields exist before saving
+      if (!group.courseName) {
+        group.courseName = group.name || 'General Study Group';
+      }
+      
       await group.save();
     }
 
     res.json(group);
   } catch (error) {
+    console.error('POST /:groupId/join error:', error);
+    if (error?.name === 'CastError') {
+      return res.status(400).json({ error: 'Invalid group id' });
+    }
     res.status(500).json({ error: 'Error joining group' });
   }
 });
@@ -190,6 +230,55 @@ router.delete('/:id', auth, async (req, res) => {
     }
     console.error('DELETE /api/study-groups/:id error:', err);
     return res.status(500).json({ error: 'Failed to delete group' });
+  }
+});
+
+// REMOVE a member from a group (owner-only), returns updated populated group
+router.delete('/:groupId/members/:memberId', auth, async (req, res) => {
+  try {
+    const userId =
+      req.user?.userId || req.user?.id || req.user?._id || req.user?.user?.id || req.user?.user?._id;
+    if (!userId) {
+      console.error('No user ID found in token:', req.user);
+      return res.status(401).json({ error: 'Invalid user token' });
+    }
+
+    const { groupId, memberId } = req.params;
+    const group = await StudyGroup.findById(groupId);
+    if (!group) return res.status(404).json({ error: 'Group not found' });
+
+    // Only owner can remove
+    if (String(group.creator) !== String(userId)) {
+      return res.status(403).json({ error: 'Only the owner can remove members' });
+    }
+
+    // Prevent removing the owner
+    if (String(memberId) === String(group.creator)) {
+      return res.status(400).json({ error: 'Owner cannot be removed from their own group' });
+    }
+
+    // Ensure the user is actually a member
+    const isMember = group.members.some(m => String(m) === String(memberId));
+    if (!isMember) {
+      return res.status(404).json({ error: 'Member not found in this group' });
+    }
+
+    // Remove member
+    await StudyGroup.updateOne({ _id: groupId }, { $pull: { members: memberId } });
+
+    // Return populated updated group
+    const updated = await StudyGroup.findById(groupId)
+      .populate('creator', 'name email')
+      .populate('members', 'name email')
+      .lean();
+
+    return res.json(updated);
+  } catch (err) {
+    if (err?.name === 'CastError') {
+      return res.status(400).json({ error: 'Invalid id' });
+    }
+    console.error('DELETE /api/study-groups/:groupId/members/:memberId error:', err);
+    return res.status(500).json({ error: 'Failed to remove member' });
   }
 });
 

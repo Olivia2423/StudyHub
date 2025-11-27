@@ -1,7 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import api from '../config/axios';
 import '../App.css';
 
 const Dashboard = () => {
+  const navigate = useNavigate();
+  const { currentUser } = useAuth();
+
   const [groups, setGroups] = useState([]);
   const [groupsLoading, setGroupsLoading] = useState(true);
   const [newGroupName, setNewGroupName] = useState('');
@@ -33,25 +39,15 @@ const Dashboard = () => {
 
   useEffect(() => {
     const fetchUserGroups = async () => {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        console.error('No authentication token found');
+      if (!currentUser) {
+        console.error('No authenticated user found');
         setGroupsLoading(false);
         return;
       }
       
       try {
-        const response = await fetch('http://localhost:3001/api/study-groups/', {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        
-        if (!response.ok) {
-          throw new Error(`Failed to fetch groups: ${response.status}`);
-        }
-        
-        const data = await response.json();
+        const response = await api.get('/study-groups/');
+        const data = response.data;
         console.log('Fetched groups:', data);
         
         // Handle different response formats
@@ -64,7 +60,7 @@ const Dashboard = () => {
     };
 
     fetchUserGroups();
-  }, []);
+  }, [currentUser]);
 
   const visibleGroups = useMemo(() => {
     let list = Array.isArray(groups) ? [...groups] : [];
@@ -97,8 +93,7 @@ const Dashboard = () => {
   };
 
   const handleCreateGroup = async () => {
-    const token = localStorage.getItem('token');
-    if (!token) {
+    if (!currentUser) {
       alert('You must be logged in to create a group');
       return;
     }
@@ -109,29 +104,15 @@ const Dashboard = () => {
     }
 
     try {
-      const res = await fetch('http://localhost:3001/api/study-groups/create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          name: newGroupName,
-          courseName,
-          description,
-          maxParticipants: Number(maxParticipants),
-          studyTimePeriod,
-        }),
+      const response = await api.post('/study-groups/create', {
+        name: newGroupName,
+        courseName,
+        description,
+        maxParticipants: Number(maxParticipants),
+        studyTimePeriod,
       });
 
-      const txt = await res.text();
-      let created = {};
-      try { created = txt ? JSON.parse(txt) : {}; } catch {}
-
-      if (!res.ok) {
-        alert((created && created.error) || `Create failed (${res.status})`);
-        return;
-      }
+      const created = response.data;
 
       setGroups(prev => [created, ...prev]);
       resetCreateForm();
@@ -139,14 +120,9 @@ const Dashboard = () => {
 
       // best-effort refresh
       try {
-        const refresh = await fetch('http://localhost:3001/api/study-groups/', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (refresh.ok) {
-          const dataTxt = await refresh.text();
-          const data = dataTxt ? JSON.parse(dataTxt) : [];
-          setGroups(Array.isArray(data) ? data : data.groups || []);
-        }
+        const refresh = await api.get('/study-groups/');
+        const data = refresh.data;
+        setGroups(Array.isArray(data) ? data : data.groups || []);
       } catch {}
     } catch (e) {
       console.error('Create request failed:', e);
@@ -156,27 +132,14 @@ const Dashboard = () => {
 
   // Delete (creator-only enforced on server)
   const handleDeleteGroup = async (id) => {
-    const token = localStorage.getItem('token');
-    if (!token) {
+    if (!currentUser) {
       alert('You must be logged in to delete a group');
       return;
     }
     if (!window.confirm('Delete this group? This cannot be undone.')) return;
 
     try {
-      const res = await fetch(`http://localhost:3001/api/study-groups/${id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      const txt = await res.text();
-      let data = {};
-      try { data = txt ? JSON.parse(txt) : {}; } catch {}
-
-      if (!res.ok) {
-        alert(data.error || `Delete failed (${res.status})`);
-        return;
-      }
+      await api.delete(`/study-groups/${id}`);
 
       setGroups(prev => prev.filter(g => (g._id || g.id) !== id));
       if (editingId === id) {
@@ -210,36 +173,21 @@ const Dashboard = () => {
   };
 
   const saveEdit = async (id) => {
-    const token = localStorage.getItem('token');
-    if (!token) {
+    if (!currentUser) {
       alert('You must be logged in to edit a group');
       return;
     }
 
     try {
-      const res = await fetch(`http://localhost:3001/api/study-groups/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          name: editForm.name,
-          courseName: editForm.courseName,
-          description: editForm.description,
-          maxParticipants: Number(editForm.maxParticipants),
-          studyTimePeriod: editForm.studyTimePeriod,
-        }),
+      const response = await api.put(`/study-groups/${id}`, {
+        name: editForm.name,
+        courseName: editForm.courseName,
+        description: editForm.description,
+        maxParticipants: Number(editForm.maxParticipants),
+        studyTimePeriod: editForm.studyTimePeriod,
       });
 
-      const txt = await res.text();
-      let updated = {};
-      try { updated = txt ? JSON.parse(txt) : {}; } catch {}
-
-      if (!res.ok) {
-        alert((updated && updated.error) || `Update failed (${res.status})`);
-        return;
-      }
+      const updated = response.data;
 
       setGroups(prev =>
         prev.map(g => ((g._id || g.id) === id ? updated : g))
@@ -254,9 +202,8 @@ const Dashboard = () => {
   // Actually join a group by name
   const handleSendJoinRequest = async (e) => {
     e.preventDefault();
-    const token = localStorage.getItem('token');
 
-    if (!token) {
+    if (!currentUser) {
       setJoinMessage('You must be logged in to join a group.');
       setJoinMessageType('error');
       return;
@@ -272,17 +219,8 @@ const Dashboard = () => {
 
     try {
       // First, find all groups to search for the one with matching name
-      const allGroupsResponse = await fetch('http://localhost:3001/api/study-groups/', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (!allGroupsResponse.ok) {
-        throw new Error('Failed to fetch groups');
-      }
-
-      const allGroups = await allGroupsResponse.json();
+      const allGroupsResponse = await api.get('/study-groups/');
+      const allGroups = allGroupsResponse.data;
       const targetGroup = allGroups.find(group => 
         group.name && group.name.toLowerCase() === groupNameToJoin.trim().toLowerCase()
       );
@@ -295,7 +233,7 @@ const Dashboard = () => {
       }
 
       // Check if already a member
-      const currentUserId = JSON.parse(atob(token.split('.')[1])).id;
+      const currentUserId = currentUser.uid;
       const isAlreadyMember = targetGroup.members.some(member => 
         (member._id || member) === currentUserId
       );
@@ -308,30 +246,12 @@ const Dashboard = () => {
       }
 
       // Join the group
-      const joinResponse = await fetch(`http://localhost:3001/api/study-groups/${targetGroup._id}/join`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      if (!joinResponse.ok) {
-        const errorData = await joinResponse.json();
-        throw new Error(errorData.error || 'Failed to join group');
-      }
+      await api.post(`/study-groups/${targetGroup._id}/join`);
 
       // Success! Refresh the groups list
-      const refreshResponse = await fetch('http://localhost:3001/api/study-groups/', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (refreshResponse.ok) {
-        const refreshData = await refreshResponse.json();
-        setGroups(Array.isArray(refreshData) ? refreshData : refreshData.groups || []);
-      }
+      const refreshResponse = await api.get('/study-groups/');
+      const refreshData = refreshResponse.data;
+      setGroups(Array.isArray(refreshData) ? refreshData : refreshData.groups || []);
 
       setJoinMessage(`Successfully joined "${groupNameToJoin}"! You can now access the group discussion.`);
       setJoinMessageType('success');
@@ -404,46 +324,47 @@ const Dashboard = () => {
         ) : (
           visibleGroups.length ? (
             visibleGroups.map(group => {
-                const gid = group._id || group.id;
-                const memberCount = Array.isArray(group.members) ? group.members.length : 1;
-                const maxMembers = group.maxParticipants ?? '—';
-                const creatorName = group.creator?.name || group.creator?.email || 'Group creator';
-                const safeDescription = (group.description && group.description.trim().length)
-                  ? group.description.trim()
-                  : 'Add a short description so members know what to focus on.';
-                const sessionCount = Array.isArray(group.sessions) ? group.sessions.length : 0;
+              const gid = group._id || group.id;
               return (
-                <div key={gid} className="group-card">
-                  <div className="group-card__header">
-                    <div>
-                      <h3 className="title">{group.name}</h3>
-                      <p className="group-card__description">{safeDescription}</p>
-                    </div>
-                    <span className="group-card__badge">{group.studyTimePeriod || 'Flexible'}</span>
+                <div
+                  key={gid}
+                  className="group-card group-card--link"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => navigate(`/groups/${gid}`)}
+                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && navigate(`/groups/${gid}`)}
+                >
+                  <h3 className="title">{group.name}</h3>
+
+                  {/* Course */}
+                  <div className="muted">{group.courseName || '—'}</div>
+
+                  {/* Members */}
+                  <div style={{ marginTop: 8 }}>
+                    <span className="muted">
+                      Members: {(group.members?.length) || 1}/{group.maxParticipants ?? '-'}
+                    </span>
                   </div>
 
-                  <div className="group-card__snapshot">
-                    <div className="snapshot-item">
-                      <span className="snapshot-label">Course</span>
-                      <span className="snapshot-value">{group.courseName || 'Not set yet'}</span>
-                    </div>
-                    <div className="snapshot-item">
-                      <span className="snapshot-label">Members</span>
-                      <span className="snapshot-value">{memberCount}/{maxMembers}</span>
-                    </div>
-                    <div className="snapshot-item">
-                      <span className="snapshot-label">Sessions</span>
-                      <span className="snapshot-value">{sessionCount}</span>
-                    </div>
-                    <div className="snapshot-item">
-                      <span className="snapshot-label">Creator</span>
-                      <span className="snapshot-value">{creatorName}</span>
-                    </div>
+                  {/* Study time */}
+                  <div style={{ marginTop: 4 }}>
+                    <span className="muted">Study time: {group.studyTimePeriod || 'Flexible'}</span>
                   </div>
 
+                  {/* Actions */}
                   <div className="actions">
-                    <button className="primary-btn btn-sm" onClick={() => window.location.href = `/discussion/${gid}`}>Discussion</button>
-                    <button className="cancel-btn btn-sm" onClick={() => handleDeleteGroup(gid)}>Delete</button>
+                    <button
+                      className="primary-btn btn-sm"
+                      onClick={(e) => { e.stopPropagation(); window.location.href = `/discussion/${gid}`; }}
+                    >
+                      Discussion
+                    </button>
+                    <button
+                      className="cancel-btn btn-sm"
+                      onClick={(e) => { e.stopPropagation(); handleDeleteGroup(gid); }}
+                    >
+                      Delete
+                    </button>
                   </div>
                 </div>
               );
@@ -457,128 +378,128 @@ const Dashboard = () => {
       </div>
 
       <div className="create-group" style={{ marginTop: '24px' }}>
-          <h2>Create a New Group</h2>
+        <h2>Create a New Group</h2>
 
-          {!showForm ? (
-            <button className="primary-btn" onClick={() => setShowForm(true)}>
-              Create Group
-            </button>
-          ) : (
-            <>
-              <input
-                type="text"
-                className="input-field"
-                value={newGroupName}
-                onChange={(e) => setNewGroupName(e.target.value)}
-                placeholder="Group Name"
-              />
-              <input
-                type="text"
-                className="input-field"
-                value={courseName}
-                onChange={(e) => setCourseName(e.target.value)}
-                placeholder="Course Name"
-              />
-              <textarea
-                className="input-field"
-                rows={3}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Description"
-              />
-              <input
-                type="number"
-                min="1"
-                className="input-field"
-                value={maxParticipants}
-                onChange={(e) => setMaxParticipants(e.target.value)}
-                placeholder="Max Participants"
-              />
-              <select
-                className="input-field"
-                value={studyTimePeriod}
-                onChange={(e) => setStudyTimePeriod(e.target.value)}
-              >
-                <option>Flexible</option>
-                <option>Morning</option>
-                <option>Afternoon</option>
-                <option>Evening</option>
-              </select>
-
-              <div className="form-actions">
-                <button className="primary-btn" onClick={handleCreateGroup}>
-                  Create
-                </button>
-                <button
-                  className="cancel-btn"
-                  onClick={() => {
-                    setShowForm(false);
-                    resetCreateForm();
-                  }}
-                >
-                  Cancel
-                </button>
-              </div>
-            </>
-          )}
-
-          <hr style={{ margin: '1rem 0' }} />
-
-          <h2>Join an Existing Group</h2>
-          {!showJoinForm ? (
-            <button className="primary-btn" onClick={() => setShowJoinForm(true)}>
-              Join Group
-            </button>
-          ) : (
-            <form onSubmit={handleSendJoinRequest}>
-              <input
-                type="text"
-                className="input-field"
-                value={groupNameToJoin}
-                onChange={(e) => setGroupNameToJoin(e.target.value)}
-                placeholder="Enter group name to join"
-                disabled={isLoading}
-              />
-              <div className="form-actions">
-                <button 
-                  type="submit" 
-                  className="primary-btn"
-                  disabled={isLoading}
-                >
-                  {isLoading ? 'Joining...' : 'Send Request'}
-                </button>
-                <button
-                  type="button"
-                  className="cancel-btn"
-                  onClick={() => {
-                    setShowJoinForm(false);
-                    setGroupNameToJoin('');
-                    setJoinMessage('');
-                  }}
-                  disabled={isLoading}
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
-
-          {joinMessage && (
-            <div 
-              className={`message ${joinMessageType === 'success' ? 'success' : 'error'}`}
-              style={{
-                marginTop: '1rem',
-                padding: '0.5rem',
-                borderRadius: '4px',
-                backgroundColor: joinMessageType === 'success' ? '#d4edda' : '#f8d7da',
-                color: joinMessageType === 'success' ? '#155724' : '#721c24',
-                border: `1px solid ${joinMessageType === 'success' ? '#c3e6cb' : '#f5c6cb'}`
-              }}
+        {!showForm ? (
+          <button className="primary-btn" onClick={() => setShowForm(true)}>
+            Create Group
+          </button>
+        ) : (
+          <>
+            <input
+              type="text"
+              className="input-field"
+              value={newGroupName}
+              onChange={(e) => setNewGroupName(e.target.value)}
+              placeholder="Group Name"
+            />
+            <input
+              type="text"
+              className="input-field"
+              value={courseName}
+              onChange={(e) => setCourseName(e.target.value)}
+              placeholder="Course Name"
+            />
+            <textarea
+              className="input-field"
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Description"
+            />
+            <input
+              type="number"
+              min="1"
+              className="input-field"
+              value={maxParticipants}
+              onChange={(e) => setMaxParticipants(e.target.value)}
+              placeholder="Max Participants"
+            />
+            <select
+              className="input-field"
+              value={studyTimePeriod}
+              onChange={(e) => setStudyTimePeriod(e.target.value)}
             >
-              {joinMessage}
+              <option>Flexible</option>
+              <option>Morning</option>
+              <option>Afternoon</option>
+              <option>Evening</option>
+            </select>
+
+            <div className="form-actions">
+              <button className="primary-btn" onClick={handleCreateGroup}>
+                Create
+              </button>
+              <button
+                className="cancel-btn"
+                onClick={() => {
+                  setShowForm(false);
+                  resetCreateForm();
+                }}
+              >
+                Cancel
+              </button>
             </div>
-          )}
-        </div>
+          </>
+        )}
+
+        <hr style={{ margin: '1rem 0' }} />
+
+        <h2>Join an Existing Group</h2>
+        {!showJoinForm ? (
+          <button className="primary-btn" onClick={() => setShowJoinForm(true)}>
+            Join Group
+          </button>
+        ) : (
+          <form onSubmit={handleSendJoinRequest}>
+            <input
+              type="text"
+              className="input-field"
+              value={groupNameToJoin}
+              onChange={(e) => setGroupNameToJoin(e.target.value)}
+              placeholder="Enter group name to join"
+              disabled={isLoading}
+            />
+            <div className="form-actions">
+              <button 
+                type="submit" 
+                className="primary-btn"
+                disabled={isLoading}
+              >
+                {isLoading ? 'Joining...' : 'Send Request'}
+              </button>
+              <button
+                type="button"
+                className="cancel-btn"
+                onClick={() => {
+                  setShowJoinForm(false);
+                  setGroupNameToJoin('');
+                  setJoinMessage('');
+                }}
+                disabled={isLoading}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
+
+        {joinMessage && (
+          <div 
+            className={`message ${joinMessageType === 'success' ? 'success' : 'error'}`}
+            style={{
+              marginTop: '1rem',
+              padding: '0.5rem',
+              borderRadius: '4px',
+              backgroundColor: joinMessageType === 'success' ? '#d4edda' : '#f8d7da',
+              color: joinMessageType === 'success' ? '#155724' : '#721c24',
+              border: `1px solid ${joinMessageType === 'success' ? '#c3e6cb' : '#f5c6cb'}`
+            }}
+          >
+            {joinMessage}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Form, Button, Card, Alert } from 'react-bootstrap';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import axios from '../../config/axios';
 
 function Register() {
   const [email, setEmail] = useState('');
@@ -12,7 +11,7 @@ function Register() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const { setCurrentUser } = useAuth();
+  const { signup } = useAuth();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -24,19 +23,11 @@ function Register() {
     try {
       setError('');
       setLoading(true);
-      const response = await axios.post('/auth/register', {
-        email,
-        password,
-        name
-      });
-      
-      localStorage.setItem('token', response.data.token);
-      setCurrentUser(response.data.user);
+      await signup(email, password, name);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to create an account');
-      console.error(err.response); // Log the full error response
-
+      setError('Failed to create an account. Please try again.');
+      console.error('Registration error:', err);
     }
     setLoading(false);
   };
