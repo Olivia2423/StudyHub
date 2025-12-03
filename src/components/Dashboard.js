@@ -385,17 +385,32 @@ const Dashboard = () => {
           visibleGroups.length ? (
             visibleGroups.map(group => {
               const gid = group._id || group.id;
-              const isOwner = group.isOwner || false;
-              const isMember = group.isMember || false;
-              const canJoin = group.canJoin !== false && !isOwner && !isMember;
+              
+              // In "My Groups" view, user is always a member or owner
+              // In "Browse All" view, check the flags from API
+              let isOwner, isMember;
+              if (viewMode === 'my') {
+                // For "My Groups", calculate membership from group data
+                const userId = currentUser?.uid || currentUser?.id;
+                isOwner = userId && String(group.creator?._id || group.creator) === String(userId);
+                isMember = userId && (group.members || []).some(m => 
+                  String(m?._id || m) === String(userId)
+                );
+              } else {
+                // For "Browse All", use flags from API
+                isOwner = group.isOwner || false;
+                isMember = group.isMember || false;
+              }
+              
+              const canJoin = viewMode === 'all' && group.canJoin !== false && !isOwner && !isMember;
               const isFull = (group.members?.length || 0) >= (group.maxParticipants || 999);
               
-              // Check if user has a pending request for this group
-              const userRequest = userJoinRequests.find(req => {
+              // Check if user has a pending request for this group (only in "Browse All" view)
+              const userRequest = viewMode === 'all' ? userJoinRequests.find(req => {
                 const reqGroupId = String(req.groupId || '');
                 const groupId = String(gid || '');
                 return reqGroupId === groupId;
-              });
+              }) : null;
               const requestStatus = userRequest?.status; // 'pending', 'approved', 'rejected'
 
               return (
@@ -457,57 +472,60 @@ const Dashboard = () => {
                         )}
                       </>
                     ) : (
-                      <>
-                        {!isFull && !requestStatus && (
+                      // Only show "Request to Join" buttons in "Browse All" view
+                      viewMode === 'all' && (
+                        <>
+                          {!isFull && !requestStatus && (
+                            <button
+                              className="primary-btn btn-sm"
+                              onClick={async (e) => {
+                                e.stopPropagation();
+                                try {
+                                  await api.post(`/study-groups/${gid}/request-join`);
+                                  // Refresh join requests
+                                  const { data } = await api.get('/study-groups/join-requests/my');
+                                  setUserJoinRequests(data || []);
+                                  alert('Join request sent! The group owner will review your request.');
+                                } catch (error) {
+                                  const errorMsg = error?.response?.data?.error || 'Failed to send join request';
+                                  alert(errorMsg);
+                                }
+                              }}
+                            >
+                              Request to Join
+                            </button>
+                          )}
+                          {requestStatus === 'pending' && (
+                            <button className="primary-btn btn-sm" disabled style={{ opacity: 0.6 }}>
+                              Request Pending
+                            </button>
+                          )}
+                          {requestStatus === 'rejected' && (
+                            <button
+                              className="primary-btn btn-sm"
+                              onClick={async (e) => {
+                                e.stopPropagation();
+                                try {
+                                  await api.post(`/study-groups/${gid}/request-join`);
+                                  const { data } = await api.get('/study-groups/join-requests/my');
+                                  setUserJoinRequests(data || []);
+                                  alert('Join request sent again!');
+                                } catch (error) {
+                                  alert(error?.response?.data?.error || 'Failed to send join request');
+                                }
+                              }}
+                            >
+                              Request Again
+                            </button>
+                          )}
                           <button
-                            className="primary-btn btn-sm"
-                            onClick={async (e) => {
-                              e.stopPropagation();
-                              try {
-                                await api.post(`/study-groups/${gid}/request-join`);
-                                // Refresh join requests
-                                const { data } = await api.get('/study-groups/join-requests/my');
-                                setUserJoinRequests(data || []);
-                                alert('Join request sent! The group owner will review your request.');
-                              } catch (error) {
-                                const errorMsg = error?.response?.data?.error || 'Failed to send join request';
-                                alert(errorMsg);
-                              }
-                            }}
+                            className="cancel-btn btn-sm"
+                            onClick={(e) => { e.stopPropagation(); navigate(`/groups/${gid}`); }}
                           >
-                            Request to Join
+                            View Details
                           </button>
-                        )}
-                        {requestStatus === 'pending' && (
-                          <button className="primary-btn btn-sm" disabled style={{ opacity: 0.6 }}>
-                            Request Pending
-                          </button>
-                        )}
-                        {requestStatus === 'rejected' && (
-                          <button
-                            className="primary-btn btn-sm"
-                            onClick={async (e) => {
-                              e.stopPropagation();
-                              try {
-                                await api.post(`/study-groups/${gid}/request-join`);
-                                const { data } = await api.get('/study-groups/join-requests/my');
-                                setUserJoinRequests(data || []);
-                                alert('Join request sent again!');
-                              } catch (error) {
-                                alert(error?.response?.data?.error || 'Failed to send join request');
-                              }
-                            }}
-                          >
-                            Request Again
-                          </button>
-                        )}
-                        <button
-                          className="cancel-btn btn-sm"
-                          onClick={(e) => { e.stopPropagation(); navigate(`/groups/${gid}`); }}
-                        >
-                          View Details
-                        </button>
-                      </>
+                        </>
+                      )
                     )}
                   </div>
                 </div>
