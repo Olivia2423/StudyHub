@@ -14,18 +14,33 @@ const studyGroupSchema = new mongoose.Schema({
     default: 'Flexible'
   },
 
-  // existing relations
-  creator: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  members: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  /**
+   * Existing relations – this branch supports both ObjectIds and Firebase UIDs.
+   * Because of that, populate('creator') may fail when it's a string UID.
+   * We add creatorName as a reliable fallback for UI display.
+   */
+  creator: {
+    type: mongoose.Schema.Types.Mixed,
+    required: true
+  }, // Can be ObjectId or Firebase UID string
+
+  // Fallback display name for owner if creator is a string (non-populatable)
+  creatorName: { type: String },
+
+  members: [{
+    type: mongoose.Schema.Types.Mixed
+  }], // Array of ObjectIds or Firebase UIDs
 
   sessions: [{
     title: { type: String, required: true, trim: true },
     description: { type: String, default: '' },
     dateTime: { type: Date, required: true },
-    creator: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    attendees: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+    location: { type: String, default: '' },       
+    creator: { type: String, required: true },     // Firebase UID
+    attendees: [{ type: String }],                 // Array of Firebase UIDs
     createdAt: { type: Date, default: Date.now }
   }],
+
   createdAt: { type: Date, default: Date.now }
 });
 

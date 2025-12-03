@@ -1,6 +1,3 @@
-<<<<<<< HEAD
-node_modules/
-=======
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
@@ -16,12 +13,16 @@ node_modules/
 
 # misc
 .DS_Store
+.env
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
 
+# Firebase credentials
+firebase-admin-key.json
+firebase-service-account.json
+
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
->>>>>>> 4607744 (Initialize project using Create React App)

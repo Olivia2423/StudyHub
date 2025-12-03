@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import api from '../config/axios';
 import '../App.css';
 
 const Dashboard = () => {
   const navigate = useNavigate();
+  const { currentUser } = useAuth();
 
   const [groups, setGroups] = useState([]);
   const [groupsLoading, setGroupsLoading] = useState(true);
@@ -23,6 +26,8 @@ const Dashboard = () => {
   const [description, setDescription] = useState('');
   const [maxParticipants, setMaxParticipants] = useState(10);
   const [studyTimePeriod, setStudyTimePeriod] = useState('Flexible');
+  const [firstSessionDateTime, setFirstSessionDateTime] = useState('');
+  const [firstSessionLocation, setFirstSessionLocation] = useState('');
 
   // Inline edit state
   const [editingId, setEditingId] = useState(null);
@@ -36,25 +41,15 @@ const Dashboard = () => {
 
   useEffect(() => {
     const fetchUserGroups = async () => {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        console.error('No authentication token found');
+      if (!currentUser) {
+        console.error('No authenticated user found');
         setGroupsLoading(false);
         return;
       }
       
       try {
-        const response = await fetch('http://localhost:3001/api/study-groups/', {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        
-        if (!response.ok) {
-          throw new Error(`Failed to fetch groups: ${response.status}`);
-        }
-        
-        const data = await response.json();
+        const response = await api.get('/study-groups/');
+        const data = response.data;
         console.log('Fetched groups:', data);
         
         // Handle different response formats
@@ -67,7 +62,7 @@ const Dashboard = () => {
     };
 
     fetchUserGroups();
-  }, []);
+  }, [currentUser]);
 
   const visibleGroups = useMemo(() => {
     let list = Array.isArray(groups) ? [...groups] : [];
@@ -97,11 +92,12 @@ const Dashboard = () => {
     setDescription('');
     setMaxParticipants(10);
     setStudyTimePeriod('Flexible');
+    setFirstSessionDateTime('');
+    setFirstSessionLocation('');
   };
 
   const handleCreateGroup = async () => {
-    const token = localStorage.getItem('token');
-    if (!token) {
+    if (!currentUser) {
       alert('You must be logged in to create a group');
       return;
     }
@@ -110,31 +106,24 @@ const Dashboard = () => {
       alert('Please enter both Group Name and Course Name.');
       return;
     }
+        if (!firstSessionDateTime) {
+      alert('Please select a first session date & time.');
+      return;
+    }
+
 
     try {
-      const res = await fetch('http://localhost:3001/api/study-groups/create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          name: newGroupName,
-          courseName,
-          description,
-          maxParticipants: Number(maxParticipants),
-          studyTimePeriod,
-        }),
+      const response = await api.post('/study-groups/create', {
+        name: newGroupName,
+        courseName,
+        description,
+        maxParticipants: Number(maxParticipants),
+        studyTimePeriod,
+        firstSessionDateTime,
+        firstSessionLocation,
       });
 
-      const txt = await res.text();
-      let created = {};
-      try { created = txt ? JSON.parse(txt) : {}; } catch {}
-
-      if (!res.ok) {
-        alert((created && created.error) || `Create failed (${res.status})`);
-        return;
-      }
+      const created = response.data;
 
       setGroups(prev => [created, ...prev]);
       resetCreateForm();
@@ -142,14 +131,9 @@ const Dashboard = () => {
 
       // best-effort refresh
       try {
-        const refresh = await fetch('http://localhost:3001/api/study-groups/', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (refresh.ok) {
-          const dataTxt = await refresh.text();
-          const data = dataTxt ? JSON.parse(dataTxt) : [];
-          setGroups(Array.isArray(data) ? data : data.groups || []);
-        }
+        const refresh = await api.get('/study-groups/');
+        const data = refresh.data;
+        setGroups(Array.isArray(data) ? data : data.groups || []);
       } catch {}
     } catch (e) {
       console.error('Create request failed:', e);
@@ -159,27 +143,14 @@ const Dashboard = () => {
 
   // Delete (creator-only enforced on server)
   const handleDeleteGroup = async (id) => {
-    const token = localStorage.getItem('token');
-    if (!token) {
+    if (!currentUser) {
       alert('You must be logged in to delete a group');
       return;
     }
     if (!window.confirm('Delete this group? This cannot be undone.')) return;
 
     try {
-      const res = await fetch(`http://localhost:3001/api/study-groups/${id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      const txt = await res.text();
-      let data = {};
-      try { data = txt ? JSON.parse(txt) : {}; } catch {}
-
-      if (!res.ok) {
-        alert(data.error || `Delete failed (${res.status})`);
-        return;
-      }
+      await api.delete(`/study-groups/${id}`);
 
       setGroups(prev => prev.filter(g => (g._id || g.id) !== id));
       if (editingId === id) {
@@ -213,36 +184,21 @@ const Dashboard = () => {
   };
 
   const saveEdit = async (id) => {
-    const token = localStorage.getItem('token');
-    if (!token) {
+    if (!currentUser) {
       alert('You must be logged in to edit a group');
       return;
     }
 
     try {
-      const res = await fetch(`http://localhost:3001/api/study-groups/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          name: editForm.name,
-          courseName: editForm.courseName,
-          description: editForm.description,
-          maxParticipants: Number(editForm.maxParticipants),
-          studyTimePeriod: editForm.studyTimePeriod,
-        }),
+      const response = await api.put(`/study-groups/${id}`, {
+        name: editForm.name,
+        courseName: editForm.courseName,
+        description: editForm.description,
+        maxParticipants: Number(editForm.maxParticipants),
+        studyTimePeriod: editForm.studyTimePeriod,
       });
 
-      const txt = await res.text();
-      let updated = {};
-      try { updated = txt ? JSON.parse(txt) : {}; } catch {}
-
-      if (!res.ok) {
-        alert((updated && updated.error) || `Update failed (${res.status})`);
-        return;
-      }
+      const updated = response.data;
 
       setGroups(prev =>
         prev.map(g => ((g._id || g.id) === id ? updated : g))
@@ -257,9 +213,8 @@ const Dashboard = () => {
   // Actually join a group by name
   const handleSendJoinRequest = async (e) => {
     e.preventDefault();
-    const token = localStorage.getItem('token');
 
-    if (!token) {
+    if (!currentUser) {
       setJoinMessage('You must be logged in to join a group.');
       setJoinMessageType('error');
       return;
@@ -275,17 +230,8 @@ const Dashboard = () => {
 
     try {
       // First, find all groups to search for the one with matching name
-      const allGroupsResponse = await fetch('http://localhost:3001/api/study-groups/', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (!allGroupsResponse.ok) {
-        throw new Error('Failed to fetch groups');
-      }
-
-      const allGroups = await allGroupsResponse.json();
+      const allGroupsResponse = await api.get('/study-groups/');
+      const allGroups = allGroupsResponse.data;
       const targetGroup = allGroups.find(group => 
         group.name && group.name.toLowerCase() === groupNameToJoin.trim().toLowerCase()
       );
@@ -298,7 +244,7 @@ const Dashboard = () => {
       }
 
       // Check if already a member
-      const currentUserId = JSON.parse(atob(token.split('.')[1])).id;
+      const currentUserId = currentUser.uid;
       const isAlreadyMember = targetGroup.members.some(member => 
         (member._id || member) === currentUserId
       );
@@ -311,30 +257,12 @@ const Dashboard = () => {
       }
 
       // Join the group
-      const joinResponse = await fetch(`http://localhost:3001/api/study-groups/${targetGroup._id}/join`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      if (!joinResponse.ok) {
-        const errorData = await joinResponse.json();
-        throw new Error(errorData.error || 'Failed to join group');
-      }
+      await api.post(`/study-groups/${targetGroup._id}/join`);
 
       // Success! Refresh the groups list
-      const refreshResponse = await fetch('http://localhost:3001/api/study-groups/', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (refreshResponse.ok) {
-        const refreshData = await refreshResponse.json();
-        setGroups(Array.isArray(refreshData) ? refreshData : refreshData.groups || []);
-      }
+      const refreshResponse = await api.get('/study-groups/');
+      const refreshData = refreshResponse.data;
+      setGroups(Array.isArray(refreshData) ? refreshData : refreshData.groups || []);
 
       setJoinMessage(`Successfully joined "${groupNameToJoin}"! You can now access the group discussion.`);
       setJoinMessageType('success');
@@ -508,6 +436,24 @@ const Dashboard = () => {
               <option>Afternoon</option>
               <option>Evening</option>
             </select>
+
+            <label className="muted">First Session Date &amp; Time</label>
+            <input
+              type="datetime-local"
+              className="input-field"
+              value={firstSessionDateTime}
+              onChange={(e) => setFirstSessionDateTime(e.target.value)}
+            />
+
+            <label className="muted">First Session Location</label>
+            <input
+              type="text"
+              className="input-field"
+              value={firstSessionLocation}
+              onChange={(e) => setFirstSessionLocation(e.target.value)}
+              placeholder="e.g. Library room 204"
+            />
+
 
             <div className="form-actions">
               <button className="primary-btn" onClick={handleCreateGroup}>

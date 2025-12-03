@@ -1,58 +1,65 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
+import { 
+  onAuthStateChanged, 
+  signInWithEmailAndPassword, 
+  createUserWithEmailAndPassword, 
+  signOut,
+  updateProfile
+} from 'firebase/auth';
+import { auth } from '../config/firebase';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
+
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      // If we have a token, assume user is logged in
-      // In a real app, you'd verify the token with the server
-      try {
-        const payload = JSON.parse(atob(token.split('.')[1]));
-        if (payload.exp * 1000 > Date.now()) {
-          // Token is still valid
-          setCurrentUser({ 
-            id: payload.id, 
-            email: payload.email,
-            name: payload.name
-          });
-        } else {
-          // Token expired
-          localStorage.removeItem('token');
-        }
-      } catch (error) {
-        // Invalid token
-        localStorage.removeItem('token');
-      }
-    }
-    setLoading(false);
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setCurrentUser(user);
+      setLoading(false);
+    });
+
+    return unsubscribe;
   }, []);
 
-  // In the return statement of AuthProvider
-if (loading) {
-  return <div>Loading...</div>;
-}
+  const signup = async (email, password, name) => {
+    try {
+      const result = await createUserWithEmailAndPassword(auth, email, password);
+      await updateProfile(result.user, { displayName: name });
+      return result;
+    } catch (error) {
+      throw error;
+    }
+  };
 
-  
+  const login = async (email, password) => {
+    try {
+      return await signInWithEmailAndPassword(auth, email, password);
+    } catch (error) {
+      throw error;
+    }
+  };
 
   const logout = () => {
-    localStorage.removeItem('token');
-    setCurrentUser(null);
+    return signOut(auth);
   };
 
   const value = {
     currentUser,
-    setCurrentUser,
+    signup,
+    login,
     logout,
     loading
   };
 
+  if (loading) {
+    return <div>Loading...</div>;
+  }
+
   return (
     <AuthContext.Provider value={value}>
-      {!loading && children}
+      {children}
     </AuthContext.Provider>
   );
 };

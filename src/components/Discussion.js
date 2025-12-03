@@ -15,17 +15,25 @@ const Discussion = () => {
   const [loading, setLoading] = useState(true);
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState('');
+  const [searchText, setSearchText] = useState('');
+  const [editingId, setEditingId] = useState(null);
+  const [editingText, setEditingText] = useState('');
   const socketRef = useRef(null);
   const messagesEndRef = useRef(null);
+  const messageRefs = useRef({});
   
-  // Session-related state
-  const [sessions, setSessions] = useState([]);
-  const [showCreateSession, setShowCreateSession] = useState(false);
-  const [sessionForm, setSessionForm] = useState({
-    title: '',
-    description: '',
-    dateTime: ''
-  });
+  // AI Chat state
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiMessages, setAiMessages] = useState([]);
+  const [aiInput, setAiInput] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
+  const aiEndRef = useRef(null);
+  
+  // File upload state
+  const [selectedFiles, setSelectedFiles] = useState([]);
+  const [dragActive, setDragActive] = useState(false);
+  const fileInputRef = useRef(null);
+  
   
   // Real-time presence state
   const [onlineUsers, setOnlineUsers] = useState([]);
@@ -39,11 +47,14 @@ const Discussion = () => {
       socketRef.current = io('http://localhost:3001');
 
       // Join the group room with user info
-      socketRef.current.emit('join-group', {
+      const joinData = {
         groupId,
-        userId: currentUser.id,
-        userName: currentUser.name
-      });
+        userId: currentUser.uid,
+        userName: currentUser.displayName || currentUser.email?.split('@')[0] || 'User'
+      };
+      console.log('🔌 Joining group with data:', joinData);
+      console.log('👤 Current user object:', currentUser);
+      socketRef.current.emit('join-group', joinData);
 
       // Listen for new messages
       socketRef.current.on('new-message', (newMessage) => {
@@ -57,20 +68,16 @@ const Discussion = () => {
         });
       });
 
-      // Listen for session updates
-      socketRef.current.on('new-session', (newSession) => {
-        setSessions(prev => [...prev, newSession]);
+      // Listen for edits
+      socketRef.current.on('message-edited', (updated) => {
+        setMessages(prev => prev.map(m => m._id === updated._id ? { ...m, ...updated } : m));
       });
 
-      socketRef.current.on('session-rsvp-update', (data) => {
-        setSessions(prev => prev.map(session => 
-          session._id === data.sessionId ? data.session : session
-        ));
+      // Listen for deletions
+      socketRef.current.on('message-deleted', (deleted) => {
+        setMessages(prev => prev.map(m => m._id === deleted._id ? { ...m, ...deleted } : m));
       });
 
-      socketRef.current.on('session-deleted', (data) => {
-        setSessions(prev => prev.filter(session => session._id !== data.sessionId));
-      });
 
       // Listen for presence updates
       socketRef.current.on('online-users-updated', (users) => {
@@ -108,23 +115,14 @@ const Discussion = () => {
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) {
+    if (!currentUser) {
       navigate('/login');
       return;
     }
+    
     if (currentUser) {
       fetchGroupInfo();
       fetchMessages();
-      fetchSessions();
-    } else if (token && !currentUser) {
-      // Give some time for AuthContext to set currentUser
-      const timer = setTimeout(() => {
-        if (localStorage.getItem('token') && !currentUser) {
-          navigate('/login');
-        }
-      }, 1000);
-      return () => clearTimeout(timer);
     }
   }, [groupId, currentUser, navigate]);
 
@@ -157,44 +155,83 @@ const Discussion = () => {
     }
   };
 
-  const fetchSessions = async () => {
+  // Live scroll to first matching local message when typing
+  useEffect(() => {
+    const q = searchText.trim().toLowerCase();
+    if (!q) return;
+    const idx = messages.findIndex(m => {
+      const text = (m.content || '').toLowerCase();
+      const names = (m.attachments || []).map(a => (a.originalName || '').toLowerCase());
+      return text.includes(q) || names.some(n => n.includes(q));
+    });
+    if (idx !== -1) {
+      const id = messages[idx]._id;
+      const el = messageRefs.current[id];
+      if (el && typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  }, [searchText, messages]);
+
+  const isOwner = () => {
+    const uid = currentUser?.uid;
+    if (!uid || !groupInfo) return false;
+    if (typeof groupInfo.creator === 'string') return groupInfo.creator === uid;
+    if (groupInfo.creator && groupInfo.creator.firebaseUid) return groupInfo.creator.firebaseUid === uid;
+    if (groupInfo.creator && groupInfo.creator._id) return String(groupInfo.creator._id) === String(uid);
+    return false;
+  };
+
+  const canEdit = (m) => {
+    const uid = currentUser?.uid;
+    if (!uid) return false;
+    const isAuthor = m.author === uid;
+    const withinWindow = (Date.now() - new Date(m.createdAt).getTime()) <= 10 * 60 * 1000;
+    return (isAuthor && withinWindow) || isOwner();
+  };
+
+  const canDelete = (m) => {
+    const uid = currentUser?.uid;
+    if (!uid) return false;
+    const isAuthor = m.author === uid;
+    const withinWindow = (Date.now() - new Date(m.createdAt).getTime()) <= 10 * 60 * 1000;
+    return (isAuthor && withinWindow) || isOwner();
+  };
+
+  const startEdit = (m) => {
+    setEditingId(m._id);
+    setEditingText(m.content || '');
+  };
+
+  const submitEdit = async (m) => {
+    if (!editingText.trim()) return;
     try {
-      const response = await axios.get(`/sessions/${groupId}`);
-      setSessions(response.data);
+      const { data } = await axios.patch(`/messages/${groupId}/${m._id}`, { content: editingText.trim() });
+      setMessages(prev => prev.map(x => x._id === m._id ? { ...x, ...data } : x));
+      setEditingId(null);
+      setEditingText('');
     } catch (err) {
-      console.error('Error fetching sessions:', err);
+      setError(err.response?.data?.error || 'Failed to edit message');
     }
   };
 
-  const handleCreateSession = async (e) => {
-    e.preventDefault();
-    if (!sessionForm.title || !sessionForm.dateTime) return;
-
+  const deleteMessage = async (m) => {
+    if (!window.confirm('Delete this message?')) return;
     try {
-      await axios.post(`/sessions/${groupId}`, sessionForm);
-      setSessionForm({ title: '', description: '', dateTime: '' });
-      setShowCreateSession(false);
+      const { data } = await axios.delete(`/messages/${groupId}/${m._id}`, { data: { reason: isOwner() ? 'moderator-delete' : 'author-delete' } });
+      setMessages(prev => prev.map(x => x._id === m._id ? { ...x, ...data } : x));
     } catch (err) {
-      console.error('Error creating session:', err);
-      setError(err.response?.data?.error || 'Error creating session');
+      setError(err.response?.data?.error || 'Failed to delete message');
     }
   };
 
-  const handleRSVP = async (sessionId, attending) => {
-    try {
-      await axios.post(`/sessions/${groupId}/sessions/${sessionId}/rsvp`, { attending });
-    } catch (err) {
-      console.error('Error updating RSVP:', err);
-      setError(err.response?.data?.error || 'Error updating RSVP');
-    }
-  };
 
   const handleTyping = () => {
     if (socketRef.current && currentUser) {
       socketRef.current.emit('typing-start', {
         groupId,
-        userId: currentUser.id,
-        userName: currentUser.name
+        userId: currentUser.uid,
+        userName: currentUser.displayName || currentUser.email?.split('@')[0] || 'User'
       });
 
       // Clear existing timeout
@@ -207,7 +244,7 @@ const Discussion = () => {
         if (socketRef.current && currentUser) {
           socketRef.current.emit('typing-stop', {
             groupId,
-            userId: currentUser.id
+            userId: currentUser.uid
           });
         }
       }, 3000);
@@ -216,16 +253,33 @@ const Discussion = () => {
 
   const handlePostMessage = async (e) => {
     e.preventDefault();
-    if (!newMessage.trim()) return;
+    if (!newMessage.trim() && selectedFiles.length === 0) return;
 
     setPosting(true);
     try {
-      await axios.post(`/messages/${groupId}`, {
-        content: newMessage.trim()
+      const formData = new FormData();
+      formData.append('content', newMessage.trim());
+      
+      // Add selected files to form data
+      selectedFiles.forEach(file => {
+        formData.append('files', file);
+      });
+
+      console.log('🚀 Sending message:', {
+        content: newMessage.trim(),
+        filesCount: selectedFiles.length,
+        files: selectedFiles.map(f => ({ name: f.name, size: f.size, type: f.type }))
+      });
+
+      await axios.post(`/messages/${groupId}`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
       });
       
-      // Don't add message to state here - Socket.IO will handle it
+      // Clear form
       setNewMessage('');
+      setSelectedFiles([]);
       setError('');
     } catch (err) {
       console.error('Error posting message:', err);
@@ -233,6 +287,52 @@ const Discussion = () => {
     } finally {
       setPosting(false);
     }
+  };
+
+  // File handling functions
+  const handleFileSelect = (e) => {
+    const files = Array.from(e.target.files);
+    const validFiles = files.filter(file => {
+      const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 
+                         'application/pdf', 'text/plain', 'application/msword', 
+                         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                         'video/mp4', 'audio/mpeg', 'application/zip'];
+      return validTypes.includes(file.type) && file.size <= 10 * 1024 * 1024; // 10MB limit
+    });
+    
+    setSelectedFiles(prev => [...prev, ...validFiles].slice(0, 5)); // Max 5 files
+  };
+
+  const removeFile = (index) => {
+    setSelectedFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleDrag = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFileSelect({ target: { files: e.dataTransfer.files } });
+    }
+  };
+
+  const formatFileSize = (bytes) => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
   const formatTimestamp = (timestamp) => {
@@ -254,6 +354,47 @@ const Discussion = () => {
       });
     }
   };
+
+  // AI Chat handlers
+  const handleAiSend = async (e) => {
+    e.preventDefault();
+    if (!aiInput.trim() || aiLoading) return;
+
+    const userMessage = { role: 'user', content: aiInput.trim() };
+    setAiMessages(prev => [...prev, userMessage]);
+    setAiInput('');
+    setAiLoading(true);
+
+    try {
+      const token = await currentUser.getIdToken();
+      const response = await axios.post('/ai/chat', {
+        message: userMessage.content,
+        conversationHistory: aiMessages,
+        groupContext: groupInfo ? { courseName: groupInfo.courseName || groupInfo.name } : null
+      }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      const aiMessage = { role: 'assistant', content: response.data.response };
+      setAiMessages(prev => [...prev, aiMessage]);
+    } catch (err) {
+      console.error('AI chat error:', err);
+      const errorMsg = { 
+        role: 'assistant', 
+        content: err.response?.data?.error || 'Sorry, I encountered an error. Please try again.' 
+      };
+      setAiMessages(prev => [...prev, errorMsg]);
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  // Auto-scroll AI chat
+  useEffect(() => {
+    if (aiOpen) {
+      aiEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [aiMessages, aiOpen]);
 
   if (loading) {
     return (
@@ -279,20 +420,28 @@ const Discussion = () => {
   }
 
   return (
-    <div className="container mt-4">
+    <div className="container mt-4" style={{ position: 'relative' }}>
       <div className="d-flex justify-content-between align-items-center mb-4">
         <div>
           <h2>💬 Group Discussion</h2>
           {groupInfo && (
             <div>
               <h4 className="text-primary">{groupInfo.name}</h4>
-              <p className="text-muted">Course: {groupInfo.course}</p>
             </div>
           )}
         </div>
-        <Button variant="outline-secondary" onClick={() => navigate('/dashboard')}>
-          ← Back to Dashboard
-        </Button>
+        <div className="d-flex align-items-center gap-2">
+          <Button 
+            variant={aiOpen ? "primary" : "outline-primary"} 
+            onClick={() => setAiOpen(!aiOpen)}
+            className="me-2"
+          >
+            🤖 {aiOpen ? 'Close' : 'Ask'} AI
+          </Button>
+          <Button variant="outline-secondary" onClick={() => navigate('/dashboard')}>
+            ← Back to Dashboard
+          </Button>
+        </div>
       </div>
 
       {error && (
@@ -303,107 +452,6 @@ const Discussion = () => {
 
       {/* Online Users */}
       <div className="row mb-4">
-        <div className="col-md-8">
-          <Card className="mb-3">
-            <Card.Header className="d-flex justify-content-between align-items-center">
-              <span>📅 Upcoming Study Sessions</span>
-              <Button 
-                variant="outline-primary" 
-                size="sm"
-                onClick={() => setShowCreateSession(!showCreateSession)}
-              >
-                + Create Session
-              </Button>
-            </Card.Header>
-            <Card.Body>
-              {showCreateSession && (
-                <Form onSubmit={handleCreateSession} className="mb-3 p-3 bg-light rounded">
-                  <div className="row">
-                    <div className="col-md-6">
-                      <Form.Group className="mb-2">
-                        <Form.Label>Session Title</Form.Label>
-                        <Form.Control
-                          type="text"
-                          value={sessionForm.title}
-                          onChange={(e) => setSessionForm({...sessionForm, title: e.target.value})}
-                          placeholder="e.g., Chapter 5 Review"
-                          required
-                        />
-                      </Form.Group>
-                    </div>
-                    <div className="col-md-6">
-                      <Form.Group className="mb-2">
-                        <Form.Label>Date & Time</Form.Label>
-                        <Form.Control
-                          type="datetime-local"
-                          value={sessionForm.dateTime}
-                          onChange={(e) => setSessionForm({...sessionForm, dateTime: e.target.value})}
-                          required
-                        />
-                      </Form.Group>
-                    </div>
-                  </div>
-                  <Form.Group className="mb-2">
-                    <Form.Label>Description (Optional)</Form.Label>
-                    <Form.Control
-                      as="textarea"
-                      rows={2}
-                      value={sessionForm.description}
-                      onChange={(e) => setSessionForm({...sessionForm, description: e.target.value})}
-                      placeholder="What will you study?"
-                    />
-                  </Form.Group>
-                  <div className="d-flex gap-2">
-                    <Button type="submit" variant="primary" size="sm">Create Session</Button>
-                    <Button 
-                      type="button" 
-                      variant="secondary" 
-                      size="sm"
-                      onClick={() => setShowCreateSession(false)}
-                    >
-                      Cancel
-                    </Button>
-                  </div>
-                </Form>
-              )}
-              
-              {sessions.length === 0 ? (
-                <p className="text-muted mb-0">No upcoming sessions. Create one to get started!</p>
-              ) : (
-                <div>
-                  {sessions.map((session) => (
-                    <div key={session._id} className="border rounded p-3 mb-2">
-                      <div className="d-flex justify-content-between align-items-start">
-                        <div>
-                          <h6 className="mb-1">{session.title}</h6>
-                          <p className="text-muted mb-1">
-                            📅 {new Date(session.dateTime).toLocaleDateString()} at {new Date(session.dateTime).toLocaleTimeString()}
-                          </p>
-                          {session.description && (
-                            <p className="mb-2">{session.description}</p>
-                          )}
-                          <small className="text-muted">
-                            Created by {session.creator.name} • {session.attendees.length} attending
-                          </small>
-                        </div>
-                        <div className="d-flex gap-1">
-                          <Button
-                            variant={session.attendees.some(a => a._id === currentUser?.id) ? "success" : "outline-success"}
-                            size="sm"
-                            onClick={() => handleRSVP(session._id, !session.attendees.some(a => a._id === currentUser?.id))}
-                          >
-                            {session.attendees.some(a => a._id === currentUser?.id) ? "Going ✓" : "RSVP"}
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Card.Body>
-          </Card>
-        </div>
-        
         <div className="col-md-4">
           <Card>
             <Card.Header>
@@ -438,25 +486,111 @@ const Discussion = () => {
           ) : (
             <div>
               {messages.map((message) => (
-                <div key={message._id} className="mb-3 p-3" style={{ 
-                  backgroundColor: message.author._id === currentUser?.id ? '#e3f2fd' : '#f5f5f5',
+                <div key={message._id} ref={(el)=>{ if (el) messageRefs.current[message._id] = el; }} className="mb-3 p-3" style={{ 
+                  backgroundColor: message.author === currentUser?.uid ? '#e3f2fd' : '#f5f5f5',
                   borderRadius: '8px',
-                  marginLeft: message.author._id === currentUser?.id ? '20px' : '0',
-                  marginRight: message.author._id === currentUser?.id ? '0' : '20px'
+                  marginLeft: message.author === currentUser?.uid ? '20px' : '0',
+                  marginRight: message.author === currentUser?.uid ? '0' : '20px'
                 }}>
                   <div className="d-flex justify-content-between align-items-start">
                     <div>
-                      <strong style={{ color: message.author._id === currentUser?.id ? '#1976d2' : '#333' }}>
-                        {message.author._id === currentUser?.id ? 'You' : message.author.name}
+                      <strong style={{ color: message.author === currentUser?.uid ? '#1976d2' : '#333' }}>
+                        {message.author === currentUser?.uid ? 'You' : (message.authorName || 'User')}
                       </strong>
                       <small className="text-muted ms-2">
                         {formatTimestamp(message.createdAt)}
                       </small>
+                      {message.editedAt && (
+                        <small className="text-muted ms-2">(Edited)</small>
+                      )}
+                      {message.isDeleted && (
+                        <small className="text-muted ms-2">(Deleted)</small>
+                      )}
+                    </div>
+                    <div>
+                      {!message.isDeleted && canEdit(message) && (
+                        <>
+                          {editingId === message._id ? (
+                            <>
+                              <Button size="sm" variant="success" className="me-2" onClick={()=>submitEdit(message)}>Save</Button>
+                              <Button size="sm" variant="outline-secondary" onClick={()=>{ setEditingId(null); setEditingText(''); }}>Cancel</Button>
+                            </>
+                          ) : (
+                            <Button size="sm" variant="outline-primary" className="me-2" onClick={()=>startEdit(message)}>Edit</Button>
+                          )}
+                        </>
+                      )}
+                      {!message.isDeleted && canDelete(message) && (
+                        <Button size="sm" variant="outline-danger" onClick={()=>deleteMessage(message)}>Delete</Button>
+                      )}
                     </div>
                   </div>
                   <div className="mt-2" style={{ whiteSpace: 'pre-wrap' }}>
-                    {message.content}
+                    {message.isDeleted ? (
+                      <span className="text-muted">Message deleted by {message.deletedBy === currentUser?.uid ? 'you' : 'author'}.</span>
+                    ) : (
+                      editingId === message._id ? (
+                        <Form.Control
+                          as="textarea"
+                          rows={2}
+                          value={editingText}
+                          onChange={(e)=>setEditingText(e.target.value)}
+                          maxLength={1000}
+                        />
+                      ) : (
+                        message.content
+                      )
+                    )}
                   </div>
+                  
+                  {/* Display attachments */}
+                  {!message.isDeleted && message.attachments && message.attachments.length > 0 && (
+                    <div className="mt-2">
+                      {message.attachments.map((attachment, index) => (
+                        <div key={index} className="mb-2">
+                          {attachment.fileType === 'image' ? (
+                            <div>
+                              <img 
+                                src={`http://localhost:3001${attachment.filePath}`}
+                                alt={attachment.originalName}
+                                style={{ 
+                                  maxWidth: '300px', 
+                                  maxHeight: '200px', 
+                                  borderRadius: '8px',
+                                  cursor: 'pointer'
+                                }}
+                                onClick={() => window.open(`http://localhost:3001${attachment.filePath}`, '_blank')}
+                              />
+                              <div className="text-muted small mt-1">
+                                📷 {attachment.originalName}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="d-flex align-items-center p-2 border rounded" style={{ backgroundColor: '#f8f9fa' }}>
+                              <div className="me-2">
+                                {attachment.fileType === 'document' && '📄'}
+                                {attachment.fileType === 'media' && '🎥'}
+                                {attachment.fileType === 'file' && '📎'}
+                              </div>
+                              <div className="flex-grow-1">
+                                <div className="fw-bold">{attachment.originalName}</div>
+                                <div className="text-muted small">
+                                  {formatFileSize(attachment.fileSize)}
+                                </div>
+                              </div>
+                              <Button
+                                variant="outline-primary"
+                                size="sm"
+                                onClick={() => window.open(`http://localhost:3001${attachment.filePath}`, '_blank')}
+                              >
+                                Download
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ))}
               <div ref={messagesEndRef} />
@@ -477,10 +611,89 @@ const Discussion = () => {
         </Card.Body>
       </Card>
 
+      {/* Local Search above message composer */}
+      <Card className="mb-3" style={{ background: '#f8fafc', border: '1px solid #e5e7eb' }}>
+        <Card.Body>
+          <Form.Group>
+            <Form.Control
+              type="text"
+              className="form-control"
+              style={{ borderWidth: 2, borderColor: '#94a3b8', borderRadius: 12 }}
+              placeholder="Search messages"
+              value={searchText}
+              onChange={(e)=>setSearchText(e.target.value)}
+            />
+          </Form.Group>
+        </Card.Body>
+      </Card>
+
       {/* Message Input Form */}
       <Card>
         <Card.Body>
           <Form onSubmit={handlePostMessage}>
+            {/* File Upload Area */}
+            <div 
+              className={`mb-3 p-3 border-2 border-dashed rounded ${
+                dragActive ? 'border-primary bg-light' : 'border-secondary'
+              }`}
+              onDragEnter={handleDrag}
+              onDragLeave={handleDrag}
+              onDragOver={handleDrag}
+              onDrop={handleDrop}
+              style={{ cursor: 'pointer' }}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                accept="image/*,.pdf,.doc,.docx,.txt,.mp4,.mp3,.zip"
+                onChange={handleFileSelect}
+                style={{ display: 'none' }}
+              />
+              <div className="text-center">
+                <div className="mb-2">
+                  📎 <strong>Click or drag files here</strong>
+                </div>
+                <div className="text-muted small">
+                  Images, PDFs, Documents, Media files (Max 10MB each, 5 files max)
+                </div>
+              </div>
+            </div>
+
+            {/* Selected Files */}
+            {selectedFiles.length > 0 && (
+              <div className="mb-3">
+                <div className="text-muted small mb-2">Selected Files:</div>
+                {selectedFiles.map((file, index) => (
+                  <div key={index} className="d-flex align-items-center justify-content-between p-2 bg-light rounded mb-1">
+                    <div className="d-flex align-items-center">
+                      <span className="me-2">
+                        {file.type.startsWith('image/') ? '🖼️' : 
+                         file.type.includes('pdf') ? '📄' :
+                         file.type.includes('video/') ? '🎥' :
+                         file.type.includes('audio/') ? '🎵' : '📎'}
+                      </span>
+                      <div>
+                        <div className="fw-bold small">{file.name}</div>
+                        <div className="text-muted small">{formatFileSize(file.size)}</div>
+                      </div>
+                    </div>
+                    <Button
+                      variant="outline-danger"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeFile(index);
+                      }}
+                    >
+                      ✕
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <Form.Group className="mb-3">
               <Form.Label>Post a message:</Form.Label>
               <Form.Control
@@ -491,7 +704,7 @@ const Discussion = () => {
                   setNewMessage(e.target.value);
                   handleTyping();
                 }}
-                placeholder="Type your message here..."
+                placeholder="Type your message here... (optional if uploading files)"
                 maxLength={1000}
                 disabled={posting}
               />
@@ -502,7 +715,7 @@ const Discussion = () => {
             <Button 
               type="submit" 
               variant="primary" 
-              disabled={posting || !newMessage.trim()}
+              disabled={posting || (!newMessage.trim() && selectedFiles.length === 0)}
             >
               {posting ? (
                 <>
@@ -516,6 +729,132 @@ const Discussion = () => {
           </Form>
         </Card.Body>
       </Card>
+
+      {/* AI Chat Sidebar */}
+      {aiOpen && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          right: 0,
+          width: '400px',
+          height: '100vh',
+          backgroundColor: 'white',
+          boxShadow: '-4px 0 12px rgba(0,0,0,0.15)',
+          zIndex: 1000,
+          display: 'flex',
+          flexDirection: 'column'
+        }}>
+          {/* Header */}
+          <div style={{
+            padding: '20px',
+            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            color: 'white',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center'
+          }}>
+            <h5 style={{ margin: 0 }}>🤖 AI Study Assistant</h5>
+            <Button 
+              variant="light" 
+              size="sm" 
+              onClick={() => setAiOpen(false)}
+              style={{ borderRadius: '50%', width: '32px', height: '32px', padding: 0 }}
+            >
+              ✕
+            </Button>
+          </div>
+
+          {/* Chat Messages */}
+          <div style={{
+            flex: 1,
+            overflowY: 'auto',
+            padding: '20px',
+            backgroundColor: '#f8f9fa'
+          }}>
+            {aiMessages.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '40px 20px', color: '#666' }}>
+                <div style={{ fontSize: '3rem', marginBottom: '16px' }}>🤖</div>
+                <h6>Hi! I'm your AI study assistant</h6>
+                <p style={{ fontSize: '0.9rem', marginTop: '8px' }}>
+                  Ask me anything about your studies, get explanations, or request study tips!
+                </p>
+              </div>
+            ) : (
+              <>
+                {aiMessages.map((msg, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      marginBottom: '16px',
+                      display: 'flex',
+                      justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start'
+                    }}
+                  >
+                    <div
+                      style={{
+                        maxWidth: '80%',
+                        padding: '12px 16px',
+                        borderRadius: '12px',
+                        backgroundColor: msg.role === 'user' ? '#667eea' : 'white',
+                        color: msg.role === 'user' ? 'white' : '#333',
+                        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                        whiteSpace: 'pre-wrap',
+                        wordBreak: 'break-word'
+                      }}
+                    >
+                      {msg.content}
+                    </div>
+                  </div>
+                ))}
+                {aiLoading && (
+                  <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '16px' }}>
+                    <div style={{
+                      padding: '12px 16px',
+                      borderRadius: '12px',
+                      backgroundColor: 'white',
+                      boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                    }}>
+                      <Spinner animation="border" size="sm" /> Thinking...
+                    </div>
+                  </div>
+                )}
+                <div ref={aiEndRef} />
+              </>
+            )}
+          </div>
+
+          {/* Input Form */}
+          <div style={{
+            padding: '16px',
+            borderTop: '1px solid #dee2e6',
+            backgroundColor: 'white'
+          }}>
+            <Form onSubmit={handleAiSend}>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <Form.Control
+                  type="text"
+                  placeholder="Ask me anything..."
+                  value={aiInput}
+                  onChange={(e) => setAiInput(e.target.value)}
+                  disabled={aiLoading}
+                  style={{ flex: 1 }}
+                />
+                <Button 
+                  type="submit" 
+                  variant="primary" 
+                  disabled={!aiInput.trim() || aiLoading}
+                  style={{ 
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    border: 'none'
+                  }}
+                >
+                  Send
+                </Button>
+              </div>
+            </Form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

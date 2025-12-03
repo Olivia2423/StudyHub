@@ -1,6 +1,8 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const http = require('http');
+const socketIo = require('socket.io');
 require('dotenv').config();
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs'); // Ensure you have bcryptjs installed for password hashing
@@ -10,27 +12,31 @@ const app = express();
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
-    origin: "http://localhost:3000",
+    origin: ["http://localhost:3000", "http://localhost:3002", "http://localhost:3003"],
     methods: ["GET", "POST"]
   }
 });
 
 // Middleware
-app.use(cors());
+app.use(cors({
+  origin: ["http://localhost:3000", "http://localhost:3002", "http://localhost:3003"],
+  credentials: true
+}));
 app.use(express.json());
-app.use(requestLogger);
 
-logger.info('Starting server');
-logger.debug('Connecting to Mongo URI:', process.env.MONGO_URI);
+// Serve uploaded files statically
+app.use('/uploads', express.static('uploads'));
+
+console.log("Connecting to Mongo URI:", process.env.MONGO_URI);
 
 // Connect to MongoDB
 mongoose.connect(process.env.MONGO_URI, {
   useNewUrlParser: true,
   useUnifiedTopology: true
 })
-.then(() => logger.info('MongoDB Connected'))
+.then(() => console.log('MongoDB Connected'))
 .catch(err => {
-  logger.error('MongoDB connection error:', err);
+  console.error('MongoDB connection error:', err);
   process.exit(1); // Exit the process if MongoDB is not connected
 });
 
@@ -71,7 +77,7 @@ app.post('/api/auth/register', async (req, res) => {
     res.status(201).json({ token, user: newUser });
 
   } catch (err) {
-    logger.error('Registration error:', err);
+    console.error("Registration error:", err);
     res.status(500).json({ error: 'Server error, please try again' });
   }
 });
@@ -112,7 +118,7 @@ app.post('/api/auth/login', async (req, res) => {
     });
 
   } catch (err) {
-    logger.error('Login error:', err);
+    console.error('Login error:', err);
     res.status(500).json({ error: 'Server error during login' });
   }
 });
@@ -128,6 +134,7 @@ io.on('connection', (socket) => {
 
   // Join a study group room with user info
   socket.on('join-group', (data) => {
+    console.log('📥 Received join-group data:', data);
     const { groupId, userId, userName } = data;
     socket.join(groupId);
     socket.groupId = groupId;
@@ -240,7 +247,9 @@ app.set('io', io);
 app.use('/api/study-groups', require('./routes/studyGroups'));
 app.use('/api/messages', require('./routes/messageRoutes'));
 app.use('/api/sessions', require('./routes/sessionRoutes'));
+app.use('/api/progress', require('./routes/progressRoutes'));
+app.use('/api/ai', require('./routes/aiRoutes'));
 
 // Start server
 const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+server.listen(PORT, () => console.log(`Server running on port ${PORT}`));
