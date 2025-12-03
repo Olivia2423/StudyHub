@@ -192,15 +192,11 @@ router.post('/:groupId', auth, upload.array('files', 5), async (req, res) => {
       io.to(groupId).emit('new-message', messageWithAuthor);
     }
 
-    // Emit the new message to all users in the group room
-    const io = req.app.get('io');
-    if (io) {
-      io.to(groupId).emit('new-message', newMessage);
-    }
-
     res.status(201).json(newMessage);
   } catch (error) {
     console.error('Error posting message:', error);
+    // ... rest of catch unchanged
+
     
     // Handle multer errors
     if (error.code === 'LIMIT_FILE_SIZE') {
