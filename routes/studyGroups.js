@@ -41,20 +41,19 @@ function normalizeMembersDisplay(group) {
   if (!group || !Array.isArray(group.members)) return group;
 
   group.members = group.members.map((m) => {
-    // If already populated with real user fields → KEEP THEM
+    // If object stored in DB with userId + name + email
     if (m && typeof m === "object" && !Array.isArray(m)) {
       return {
-        _id: m._id || m.id || m.uid,
-        name: m.name || m.userName || "(No name)",
-        email: m.email || m.userEmail || "",
+        _id: m.userId || m._id || m.id || m.uid,
+        name: m.name || "(No name)",
+        email: m.email || "",
       };
     }
 
-    // If it's just a string ID → do NOT blank out the name!
-    // KEEP the ID and allow frontend to handle name via join-request info
+    // If string ID only
     return {
       _id: m,
-      name: "(No name)",   // fallback, but NOT empty string
+      name: "(No name)",
       email: "",
     };
   });
@@ -155,7 +154,13 @@ router.post("/create", auth, async (req, res) => {
       studyTimePeriod,
       creator: userId,
       creatorName: userDisplayName,
-      members: [userId],
+      members: [
+        {
+          userId,
+          name: userDisplayName,
+          email: req.user?.email || "",
+        },
+      ],
       sessions,
     }).save();
 
@@ -764,11 +769,15 @@ router.post(
       // Add user to group members
       const requesterId = String(joinRequest.userId);
       const isAlreadyMember = (group.members || []).some(
-        (m) => String(m) === requesterId
+        (m) => String(m?.userId || m?._id || m) === requesterId
       );
 
       if (!isAlreadyMember) {
-        group.members.push(joinRequest.userId);
+        group.members.push({
+          userId: requesterId,
+          name: joinRequest.userName || "(No name)",
+          email: joinRequest.userEmail || "",
+        });
         await group.save();
       }
 
@@ -1084,7 +1093,7 @@ router.delete("/:groupId/members/:memberId", auth, async (req, res) => {
  * Add a study session to a group
  * POST /api/study-groups/:groupId/sessions
  */
-router.post('/:groupId/leave', auth, async (req, res) => {
+router.post("/:groupId/leave", auth, async (req, res) => {
   try {
     const { groupId } = req.params;
     const userId =
@@ -1096,21 +1105,25 @@ router.post('/:groupId/leave', auth, async (req, res) => {
       req.user?.user?._id;
 
     if (!userId) {
-      return res.status(401).json({ error: 'Invalid user token' });
+      return res.status(401).json({ error: "Invalid user token" });
     }
 
     const group = await StudyGroup.findById(groupId);
     if (!group) {
-      return res.status(404).json({ error: 'Study group not found' });
+      return res.status(404).json({ error: "Study group not found" });
     }
 
     // Owner cannot leave
     if (String(group.creator) === String(userId)) {
-      return res.status(400).json({ error: 'Owner cannot leave their own group' });
+      return res
+        .status(400)
+        .json({ error: "Owner cannot leave their own group" });
     }
 
     // Remove from members
-    group.members = (group.members || []).filter(m => String(m) !== String(userId));
+    group.members = (group.members || []).filter(
+      (m) => String(m) !== String(userId)
+    );
     await group.save();
 
     // IMPORTANT: Reset join request so UI does not show "approved"
@@ -1118,28 +1131,26 @@ router.post('/:groupId/leave', auth, async (req, res) => {
       { userId: String(userId), groupId: String(groupId) },
       {
         $set: {
-          status: 'rejected',
+          status: "rejected",
           reviewedAt: new Date(),
-          rejectionReason: 'User left the group'
-        }
+          rejectionReason: "User left the group",
+        },
       }
     );
 
     // Return updated group (populated)
     let updated = await StudyGroup.findById(groupId)
-      .populate('creator', 'name email')
-      .populate('members', 'name email')
+      .populate("creator", "name email")
+      .populate("members", "name email")
       .lean();
 
     updated = normalizeGroupForClient(updated);
 
     res.json(updated);
-
   } catch (err) {
-    console.error('Error leaving group:', err);
-    res.status(500).json({ error: 'Failed to leave group' });
+    console.error("Error leaving group:", err);
+    res.status(500).json({ error: "Failed to leave group" });
   }
 });
-
 
 module.exports = router;
