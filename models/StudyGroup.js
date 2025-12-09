@@ -40,7 +40,22 @@ const studyGroupSchema = new mongoose.Schema({
     attendees: [{ type: String }],                 // Array of Firebase UIDs
     createdAt: { type: Date, default: Date.now }
   }],
-
+  pinnedResources: {
+    type: [{
+      title: { type: String, required: true, trim: true },
+      url: { type: String, trim: true }, // Optional URL
+      note: { type: String, trim: true }, // Optional note (alternative to URL)
+      description: { type: String, trim: true, default: '' },
+      addedBy: { type: mongoose.Schema.Types.Mixed, required: true }, // Can be ObjectId or Firebase UID
+      createdAt: { type: Date, default: Date.now }
+    }],
+    validate: {
+      validator: function(v) {
+        return v.length <= 5;
+      },
+      message: 'Cannot have more than 5 pinned resources'
+    }
+  },
   createdAt: { type: Date, default: Date.now }
 });
 

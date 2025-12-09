@@ -462,6 +462,193 @@ router.post("/:groupId/join", auth, async (req, res) => {
   }
 });
 
+// Helper function to validate URL
+const isValidUrl = (string) => {
+  if (!string || !string.trim()) return false;
+  try {
+    const url = new URL(string);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch (_) {
+    return false;
+  }
+};
+
+// Add a pinned resource to a study group (MUST be before /:id routes)
+router.post('/:groupId/pinned-resources', auth, async (req, res) => {
+  console.log('POST /:groupId/pinned-resources route hit', req.params.groupId);
+  try {
+    const { title, url, note, description } = req.body;
+    const userId = req.user?.userId || req.user?.id || req.user?._id;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'Invalid user token' });
+    }
+
+    if (!title || !title.trim()) {
+      return res.status(400).json({ error: 'Title is required' });
+    }
+
+    // Normalize empty strings to null/undefined
+    const urlValue = url && url.trim() ? url.trim() : null;
+    const noteValue = note && note.trim() ? note.trim() : null;
+
+    // Either URL or note must be provided
+    if (!urlValue && !noteValue) {
+      return res.status(400).json({ error: 'Either URL or note must be provided' });
+    }
+
+    // Validate URL if provided
+    if (urlValue && !isValidUrl(urlValue)) {
+      return res.status(400).json({ error: 'Invalid URL format. Must be a valid http:// or https:// URL' });
+    }
+
+    const group = await StudyGroup.findById(req.params.groupId);
+    if (!group) {
+      return res.status(404).json({ error: 'Study group not found' });
+    }
+
+    // Check if user is a member
+    const isMember = group.members.some(member => 
+      member._id ? member._id.toString() === userId.toString() : member.toString() === userId.toString()
+    );
+    if (!isMember && String(group.creator) !== String(userId)) {
+      return res.status(403).json({ error: 'Only group members can add pinned resources' });
+    }
+
+    // Check if already at max (5 resources)
+    if (group.pinnedResources && group.pinnedResources.length >= 5) {
+      return res.status(400).json({ error: 'Maximum of 5 pinned resources allowed' });
+    }
+
+    // Add the resource
+    const newResource = {
+      title: title.trim(),
+      url: urlValue || '',
+      note: noteValue || '',
+      description: description ? description.trim() : '',
+      addedBy: userId
+    };
+
+    group.pinnedResources.push(newResource);
+    await group.save();
+
+    // Populate and return updated group
+    const updated = await StudyGroup.findById(group._id)
+      .populate('creator', 'name email')
+      .populate('members', 'name email')
+      .populate('pinnedResources.addedBy', 'name email')
+      .lean();
+
+    return res.status(201).json(updated);
+  } catch (err) {
+    if (err?.name === 'ValidationError') {
+      return res.status(400).json({ error: err.message });
+    }
+    console.error('POST /api/study-groups/:groupId/pinned-resources error:', err);
+    return res.status(500).json({ error: 'Failed to add pinned resource' });
+  }
+});
+
+// Delete a pinned resource from a study group (MUST be before /:id routes)
+router.delete('/:groupId/pinned-resources/:resourceId', auth, async (req, res) => {
+  try {
+    const userId = req.user?.userId || req.user?.id || req.user?._id;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'Invalid user token' });
+    }
+
+    const group = await StudyGroup.findById(req.params.groupId);
+    if (!group) {
+      return res.status(404).json({ error: 'Study group not found' });
+    }
+
+    // Check if user is a member
+    const isMember = group.members.some(member => 
+      member._id ? member._id.toString() === userId.toString() : member.toString() === userId.toString()
+    );
+    if (!isMember && String(group.creator) !== String(userId)) {
+      return res.status(403).json({ error: 'Only group members can delete pinned resources' });
+    }
+
+    // Find the resource
+    const resourceIndex = group.pinnedResources.findIndex(
+      r => r._id && r._id.toString() === req.params.resourceId
+    );
+
+    if (resourceIndex === -1) {
+      return res.status(404).json({ error: 'Pinned resource not found' });
+    }
+
+    const resource = group.pinnedResources[resourceIndex];
+    const isCreator = String(group.creator) === String(userId);
+    const isResourceOwner = resource.addedBy && String(resource.addedBy) === String(userId);
+
+    // Only the resource creator or group creator can delete
+    if (!isCreator && !isResourceOwner) {
+      return res.status(403).json({ error: 'Only the resource creator or group creator can delete this resource' });
+    }
+
+    // Remove the resource
+    group.pinnedResources.splice(resourceIndex, 1);
+    await group.save();
+
+    // Populate and return updated group
+    const updated = await StudyGroup.findById(group._id)
+      .populate('creator', 'name email')
+      .populate('members', 'name email')
+      .populate('pinnedResources.addedBy', 'name email')
+      .lean();
+
+    return res.json(updated);
+  } catch (err) {
+    if (err?.name === 'CastError') {
+      return res.status(400).json({ error: 'Invalid resource id' });
+    }
+    console.error('DELETE /api/study-groups/:groupId/pinned-resources/:resourceId error:', err);
+    return res.status(500).json({ error: 'Failed to delete pinned resource' });
+  }
+});
+
+router.put('/:id', auth, async (req, res) => {
+  try {
+    const allowed = ['name', 'courseName', 'course', 'description', 'maxParticipants', 'studyTimePeriod'];
+    const updates = {};
+    for (const key of allowed) if (key in req.body) updates[key] = req.body[key];
+
+    if ('course' in updates && !('courseName' in updates)) {
+      updates.courseName = updates.course;
+      delete updates.course;
+    }
+
+    if ('maxParticipants' in updates) {
+      const n = Number(updates.maxParticipants);
+      if (!Number.isFinite(n) || n < 1) {
+        return res.status(400).json({ error: 'maxParticipants must be a positive number' });
+      }
+      updates.maxParticipants = n;
+    }
+
+    const group = await StudyGroup.findByIdAndUpdate(
+      req.params.id,
+      updates,
+      { new: true, runValidators: true }
+    )
+      .populate('creator', 'name email')
+      .populate('members', 'name email')
+      .lean();
+
+    const updated = normalizeGroupForClient(group);
+    res.json(updated);
+  } catch (err) {
+    console.error("Error updating group:", err);
+    if (err instanceof mongoose.Error.CastError) {
+      return res.status(400).json({ error: "Invalid group id" });
+    }
+    res.status(500).json({ error: "Failed to update group" });
+  }
+});
+
 /**
  * POST /api/study-groups/:groupId/request-join
  * Request to join a study group (creates a pending request)

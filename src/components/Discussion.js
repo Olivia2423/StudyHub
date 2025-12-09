@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Card, Form, Button, Alert, Spinner } from 'react-bootstrap';
 import { useAuth } from '../context/AuthContext';
+import { useOnlineStatus } from '../context/OnlineStatusContext';
 import axios from '../config/axios';
 import io from 'socket.io-client';
 
@@ -9,6 +10,7 @@ const Discussion = () => {
   const { groupId } = useParams();
   const navigate = useNavigate();
   const { currentUser } = useAuth();
+  const { isOnline, status } = useOnlineStatus();
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
   const [groupInfo, setGroupInfo] = useState(null);
@@ -34,19 +36,22 @@ const Discussion = () => {
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef(null);
   
-  
   // Real-time presence state
   const [onlineUsers, setOnlineUsers] = useState([]);
   const [typingUsers, setTypingUsers] = useState([]);
   const typingTimeoutRef = useRef(null);
+  
+  // Pinned resources state
+  const [pinnedResources, setPinnedResources] = useState([]);
+  const [showAddResourceForm, setShowAddResourceForm] = useState(false);
+  const [newResource, setNewResource] = useState({ title: '', url: '', note: '', description: '' });
+  const [addingResource, setAddingResource] = useState(false);
 
   // Socket.IO connection effect
   useEffect(() => {
-    if (groupId && currentUser) {
+    if (groupId && currentUser && isOnline) {
       // Initialize socket connection
       socketRef.current = io('http://localhost:3001');
-
-      // Join the group room with user info
       const joinData = {
         groupId,
         userId: currentUser.uid,
@@ -78,7 +83,6 @@ const Discussion = () => {
         setMessages(prev => prev.map(m => m._id === deleted._id ? { ...m, ...deleted } : m));
       });
 
-
       // Listen for presence updates
       socketRef.current.on('online-users-updated', (users) => {
         setOnlineUsers(users);
@@ -103,10 +107,15 @@ const Discussion = () => {
         if (socketRef.current) {
           socketRef.current.emit('leave-group', groupId);
           socketRef.current.disconnect();
+          socketRef.current = null;
         }
       };
+    } else if (socketRef.current) {
+      socketRef.current.emit('leave-group', groupId);
+      socketRef.current.disconnect();
+      socketRef.current = null;
     }
-  }, [groupId, currentUser]);
+  }, [groupId, currentUser, isOnline]);
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
@@ -130,6 +139,7 @@ const Discussion = () => {
     try {
       const response = await axios.get(`/study-groups/${groupId}`);
       setGroupInfo(response.data);
+      setPinnedResources(response.data.pinnedResources || []);
     } catch (err) {
       console.error('Error fetching group info:', err);
       setError('Group not found or access denied');
@@ -396,6 +406,109 @@ const Discussion = () => {
     }
   }, [aiMessages, aiOpen]);
 
+  // Get all group members with online status - memoized to recalculate when status changes
+  const membersWithStatus = useMemo(() => {
+    if (!groupInfo) return [];
+
+    const allMembers = [];
+    const onlineUserIds = new Set(onlineUsers.map(u => String(u.userId)));
+    const addedUserIds = new Set();
+
+    const getUserId = (user) => {
+      if (!user) return null;
+      if (typeof user === 'string') return user;
+      return String(user._id || user.firebaseUid || user.id || user.uid || user);
+    };
+
+    const currentUserId = currentUser ? getUserId(currentUser) : null;
+
+    const getUserName = (user, fallback = 'Member') => {
+      if (!user) return fallback;
+      if (typeof user === 'string') return fallback;
+      return user.name || fallback;
+    };
+
+    const creatorId = getUserId(groupInfo.creator);
+
+    if (creatorId) {
+      const creatorName = getUserName(groupInfo.creator, groupInfo.creatorName || 'Owner');
+      const creatorIdStr = String(creatorId);
+      // For current user (if they're the creator), use their actual status setting
+      if (currentUserId === creatorIdStr) {
+        // Current user's status is based on their status setting, not socket
+        allMembers.push({
+          userId: creatorIdStr,
+          userName: creatorName,
+          isOnline: status === 'online' && socketRef.current?.connected, // Only online if status is 'online' AND connected
+          isCreator: true,
+          userStatus: status // Store the actual status
+        });
+      } else {
+        // For other creators, use socket.io online status
+        const creatorIsOnline = onlineUserIds.has(creatorIdStr);
+        allMembers.push({
+          userId: creatorIdStr,
+          userName: creatorName,
+          isOnline: creatorIsOnline,
+          isCreator: true
+        });
+      }
+      addedUserIds.add(creatorIdStr);
+    }
+
+    if (Array.isArray(groupInfo.members)) {
+      groupInfo.members.forEach((member) => {
+        const memberId = getUserId(member);
+        if (memberId) {
+          const memberIdStr = String(memberId);
+          if (!addedUserIds.has(memberIdStr)) {
+            const memberName = getUserName(member, 'Member');
+            // For current user, use their actual status setting
+            if (currentUserId === memberIdStr) {
+              allMembers.push({
+                userId: memberIdStr,
+                userName: memberName,
+                isOnline: status === 'online' && socketRef.current?.connected, // Only online if status is 'online' AND connected
+                isCreator: false,
+                userStatus: status // Store the actual status
+              });
+            } else {
+              // For other members, use socket.io online status
+              const memberIsOnline = onlineUserIds.has(memberIdStr);
+              allMembers.push({
+                userId: memberIdStr,
+                userName: memberName,
+                isOnline: memberIsOnline,
+                isCreator: false
+              });
+            }
+            addedUserIds.add(memberIdStr);
+          }
+        }
+      });
+    }
+
+    if (currentUserId && !addedUserIds.has(currentUserId)) {
+      const currentUserName = currentUser?.displayName || currentUser?.email?.split('@')[0] || 'You';
+      // Current user's status is based on their status setting
+      allMembers.push({
+        userId: currentUserId,
+        userName: currentUserName,
+        isOnline: status === 'online' && socketRef.current?.connected, // Only online if status is 'online' AND connected
+        isCreator: false,
+        userStatus: status // Store the actual status for display
+      });
+      addedUserIds.add(currentUserId);
+    }
+
+    return allMembers.sort((a, b) => {
+      if (a.isOnline !== b.isOnline) return b.isOnline - a.isOnline;
+      if (a.isCreator !== b.isCreator) return b.isCreator - a.isCreator;
+      return a.userName.localeCompare(b.userName);
+    });
+  }, [groupInfo, onlineUsers, currentUser, status, isOnline]); // Removed socketRef - refs don't trigger re-renders
+>>>>>>> 9709555 (feat: Add request logging and user presence status system)
+
   if (loading) {
     return (
       <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '50vh' }}>
@@ -450,25 +563,100 @@ const Discussion = () => {
         </Alert>
       )}
 
-      {/* Online Users */}
+      {/* All Group Members */}
       <div className="row mb-4">
         <div className="col-md-4">
-          <Card>
-            <Card.Header>
-              👥 Online Members ({onlineUsers.length})
+          <Card className="shadow-sm">
+            <Card.Header className="bg-primary text-white">
+              <strong>👥 Group Members</strong>
+              <span className="badge bg-light text-primary ms-2">
+                {onlineUsers.length}/{membersWithStatus.length} online
+              </span>
             </Card.Header>
             <Card.Body>
-              {onlineUsers.length === 0 ? (
-                <p className="text-muted mb-0">No one else online</p>
+              {!groupInfo ? (
+                <div className="text-center py-3">
+                  <p className="text-muted mb-0">Loading members...</p>
+                </div>
+              ) : membersWithStatus.length === 0 ? (
+                <div className="text-center py-3">
+                  <p className="text-muted mb-0">No members found</p>
+                </div>
               ) : (
-                <div>
-                  {onlineUsers.map((user) => (
-                    <div key={user.userId} className="d-flex align-items-center mb-2">
-                      <span className="badge bg-success rounded-pill me-2">●</span>
-                      <span>{user.userName}</span>
-                      {user.userId === currentUser?.id && <small className="text-muted ms-1">(You)</small>}
+                <div key={`members-${status}`}>
+                  {membersWithStatus.map((member) => {
+                    const getUserId = (user) => {
+                      if (!user) return null;
+                      if (typeof user === 'string') return user;
+                      return String(user._id || user.firebaseUid || user.id || user.uid || user);
+                    };
+                    const currentUserId = currentUser ? getUserId(currentUser) : null;
+                    const isCurrentUser = member.userId === currentUserId;
+                    let statusColor = '#9ca3af'; // Default: offline (light grey)
+                    let statusTitle = 'Offline';
+                    
+                    if (isCurrentUser) {
+                      // For current user, ALWAYS use the status directly from context (this ensures it updates immediately)
+                      // Don't rely on member.userStatus - use the live status from context
+                      if (status === 'online') {
+                        // Online: always show green when status is set to online
+                        statusColor = '#10b981';
+                        statusTitle = socketRef.current?.connected ? 'Online' : 'Online (not connected)';
+                      } else if (status === 'busy') {
+                        // Busy: always red
+                        statusColor = '#ef4444';
+                        statusTitle = 'Busy';
+                      } else {
+                        // Offline: always grey
+                        statusColor = '#9ca3af';
+                        statusTitle = 'Offline';
+                      }
+                    } else {
+                      // For other users, show their online status from socket.io
+                      if (member.isOnline) {
+                        statusColor = '#10b981';
+                        statusTitle = 'Online';
+                      } else {
+                        statusColor = '#9ca3af';
+                        statusTitle = 'Offline';
+                      }
+                    }
+                    
+                    return (
+                      <div 
+                        key={member.userId} 
+                        className="d-flex align-items-center mb-2 p-2 rounded"
+                        style={{ 
+                          backgroundColor: isCurrentUser ? '#e3f2fd' : 'transparent',
+                          transition: 'background-color 0.2s ease'
+                        }}
+                      >
+                        <span 
+                          className="badge rounded-pill me-2"
+                          style={{ 
+                            width: '10px', 
+                            height: '10px', 
+                            padding: '4px',
+                            backgroundColor: statusColor,
+                            border: `1px solid ${statusColor}40`,
+                            boxShadow: `0 0 0 2px ${statusColor}20, 0 0 6px ${statusColor}40`
+                          }}
+                          title={statusTitle}
+                        >
+                          ●
+                        </span>
+                        <span className="flex-grow-1">
+                          <strong>{member.userName}</strong>
+                          {member.isCreator && (
+                            <small className="text-muted ms-1">(Owner)</small>
+                          )}
+                          {isCurrentUser && (
+                            <small className="text-primary ms-1 fw-bold">(You)</small>
+                          )}
+                        </span>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </Card.Body>
@@ -627,6 +815,210 @@ const Discussion = () => {
         </Card.Body>
       </Card>
 
+      {/* Resources Panel */}
+      <Card className="mb-4">
+        <Card.Header className="bg-info text-white d-flex justify-content-between align-items-center">
+          <strong>📌 Pinned Resources</strong>
+          {(pinnedResources?.length || 0) < 5 && (
+            <Button
+              type="button"
+              variant="light"
+              size="sm"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setShowAddResourceForm(prev => !prev);
+              }}
+            >
+              {showAddResourceForm ? 'Cancel' : '+ Add Resource'}
+            </Button>
+          )}
+        </Card.Header>
+        <Card.Body>
+          {showAddResourceForm && (
+            <Card className="mb-3" style={{ backgroundColor: '#f8f9fa' }}>
+              <Card.Body>
+                <Form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!newResource.title.trim()) {
+                      setError('Title is required');
+                      return;
+                    }
+                    if (!newResource.url.trim() && !newResource.note.trim()) {
+                      setError('Either URL or note must be provided');
+                      return;
+                    }
+
+                    setAddingResource(true);
+                    setError('');
+                    try {
+                      const response = await axios.post(
+                        `/study-groups/${groupId}/pinned-resources`,
+                        {
+                          title: newResource.title.trim(),
+                          url: newResource.url.trim(),
+                          note: newResource.note.trim(),
+                          description: newResource.description.trim()
+                        }
+                      );
+                      setPinnedResources(response.data.pinnedResources || []);
+                      setNewResource({ title: '', url: '', note: '', description: '' });
+                      setShowAddResourceForm(false);
+                    } catch (err) {
+                      console.error('Error adding resource:', err);
+                      setError(err.response?.data?.error || 'Failed to add resource');
+                    } finally {
+                      setAddingResource(false);
+                    }
+                  }}
+                >
+                  <Form.Group className="mb-2">
+                    <Form.Label>Title *</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={newResource.title}
+                      onChange={(e) => setNewResource({ ...newResource, title: e.target.value })}
+                      placeholder="Resource title"
+                      required
+                    />
+                  </Form.Group>
+                  <Form.Group className="mb-2">
+                    <Form.Label>URL</Form.Label>
+                    <Form.Control
+                      type="url"
+                      value={newResource.url}
+                      onChange={(e) => setNewResource({ ...newResource, url: e.target.value })}
+                      placeholder="https://example.com"
+                    />
+                    <Form.Text className="text-muted">Or provide a note below</Form.Text>
+                  </Form.Group>
+                  <Form.Group className="mb-2">
+                    <Form.Label>Note</Form.Label>
+                    <Form.Control
+                      as="textarea"
+                      rows={2}
+                      value={newResource.note}
+                      onChange={(e) => setNewResource({ ...newResource, note: e.target.value })}
+                      placeholder="Text note or information"
+                    />
+                    <Form.Text className="text-muted">Provide either URL or note</Form.Text>
+                  </Form.Group>
+                  <Form.Group className="mb-3">
+                    <Form.Label>Description (optional)</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={newResource.description}
+                      onChange={(e) => setNewResource({ ...newResource, description: e.target.value })}
+                      placeholder="Brief description"
+                    />
+                  </Form.Group>
+                  <div className="d-flex gap-2">
+                    <Button type="submit" variant="primary" size="sm" disabled={addingResource}>
+                      {addingResource ? (
+                        <>
+                          <Spinner as="span" animation="border" size="sm" className="me-2" />
+                          Adding...
+                        </>
+                      ) : (
+                        'Add Resource'
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline-secondary"
+                      size="sm"
+                      onClick={() => {
+                        setShowAddResourceForm(false);
+                        setNewResource({ title: '', url: '', note: '', description: '' });
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </Form>
+              </Card.Body>
+            </Card>
+          )}
+
+          {pinnedResources.length === 0 ? (
+            <div className="text-center text-muted py-3">
+              <p className="mb-0">No pinned resources yet. Add one to get started!</p>
+            </div>
+          ) : (
+            <div className="row">
+              {pinnedResources.map((resource) => {
+                const currentUserId = currentUser?.id || currentUser?._id || currentUser?.uid;
+                const canDelete =
+                  currentUserId &&
+                  (String(resource.addedBy?._id || resource.addedBy) === String(currentUserId) ||
+                   String(groupInfo?.creator?._id || groupInfo?.creator) === String(currentUserId));
+
+                return (
+                  <div key={resource._id} className="col-md-6 mb-3">
+                    <Card style={{ height: '100%' }}>
+                      <Card.Body>
+                        <div className="d-flex justify-content-between align-items-start">
+                          <div className="flex-grow-1">
+                            <h6 className="mb-2">{resource.title}</h6>
+                            {resource.description && (
+                              <p className="text-muted small mb-2">{resource.description}</p>
+                            )}
+                            {resource.url ? (
+                              <a
+                                href={resource.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn btn-sm btn-outline-primary me-2"
+                              >
+                                🔗 Open Link
+                              </a>
+                            ) : resource.note ? (
+                              <div className="bg-light p-2 rounded small mb-2" style={{ whiteSpace: 'pre-wrap' }}>
+                                {resource.note}
+                              </div>
+                            ) : null}
+                            <small className="text-muted d-block mt-2">
+                              Added by {resource.addedBy?.name || 'Unknown'}
+                            </small>
+                          </div>
+                          {canDelete && (
+                            <Button
+                              variant="outline-danger"
+                              size="sm"
+                              onClick={async () => {
+                                if (window.confirm('Are you sure you want to delete this resource?')) {
+                                  try {
+                                    const response = await axios.delete(
+                                      `/study-groups/${groupId}/pinned-resources/${resource._id}`
+                                    );
+                                    setPinnedResources(response.data.pinnedResources || []);
+                                  } catch (err) {
+                                    console.error('Error deleting resource:', err);
+                                    setError(err.response?.data?.error || 'Failed to delete resource');
+                                  }
+                                }
+                              }}
+                            >
+                              ×
+                            </Button>
+                          )}
+                        </div>
+                      </Card.Body>
+                    </Card>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {pinnedResources.length >= 5 && (
+            <div className="alert alert-info mb-0 mt-3">
+              <small>Maximum of 5 pinned resources reached. Remove one to add another.</small>
+            </div>
+          )}
+        </Card.Body>
+      </Card>
+
       {/* Message Input Form */}
       <Card>
         <Card.Body>
@@ -712,20 +1104,29 @@ const Discussion = () => {
                 {newMessage.length}/1000 characters
               </Form.Text>
             </Form.Group>
-            <Button 
-              type="submit" 
-              variant="primary" 
-              disabled={posting || (!newMessage.trim() && selectedFiles.length === 0)}
-            >
-              {posting ? (
-                <>
-                  <Spinner as="span" animation="border" size="sm" className="me-2" />
-                  Posting...
-                </>
-              ) : (
-                'Post Message'
-              )}
-            </Button>
+            <div className="d-flex justify-content-between align-items-center">
+              <Button 
+                type="submit" 
+                variant="primary" 
+                disabled={posting || (!newMessage.trim() && selectedFiles.length === 0)}
+              >
+                {posting ? (
+                  <>
+                    <Spinner as="span" animation="border" size="sm" className="me-2" />
+                    Posting...
+                  </>
+                ) : (
+                  'Post Message'
+                )}
+              </Button>
+              <Button 
+                variant="outline-secondary" 
+                onClick={() => fetchMessages()}
+                disabled={posting}
+              >
+                🔄 Refresh
+              </Button>
+            </div>
           </Form>
         </Card.Body>
       </Card>

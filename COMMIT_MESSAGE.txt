@@ -1,0 +1,44 @@
+feat: Add request logging and user presence status system
+
+This commit introduces comprehensive logging infrastructure and a complete
+user presence/status management system with enhanced UI.
+
+**Request Logging:**
+- Add requestLogger middleware to log all HTTP requests with timestamps,
+  method, URL, status code, IP address, and response duration
+- Create logger utility (utils/logger.js) with formatted output for INFO,
+  WARN, ERROR, and DEBUG levels
+- Integrate request logging middleware into server.js to track all API requests
+- Logger suppresses output during test environment
+
+**User Presence & Status System:**
+- Implement OnlineStatusContext for managing user online/offline/busy status
+- Add three status options: Online (green), Busy (red), Offline (light grey)
+- Status persists in localStorage across sessions
+- Update socket.io connection logic to respect user status (only connects
+  when status is "online")
+
+**Active Members Feature:**
+- Display all group members in discussion view with real-time status indicators
+- Show green dot for online members, grey dot for offline members
+- Current user shows appropriate status (green/red/grey) based on their setting
+- Fix member list to include current user even if not in group members array
+- Sort members: online first, then by role (creator), then alphabetically
+
+**UI Improvements:**
+- Convert user name link to dropdown menu in navbar with status indicator
+- Add status selection menu with visual indicators (colored dots)
+- Fix dropdown positioning to prevent going off-screen (responsive design)
+- Enhance dropdown styling with dark theme, hover effects, and transitions
+- Improve status dot indicators with subtle shadows and glows
+- Add active status checkmark in dropdown menu
+
+**Files Changed:**
+- server.js: Add requestLogger middleware
+- middleware/requestLogger.js: New request logging middleware
+- utils/logger.js: New logger utility
+- src/App.js: Add OnlineStatusProvider, implement user dropdown menu
+- src/App.css: Enhanced dropdown styling and responsive design
+- src/components/Discussion.js: Add member status display, respect user status
+- src/context/OnlineStatusContext.js: New context for status management
+

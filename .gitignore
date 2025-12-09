@@ -22,6 +22,7 @@
 # Firebase credentials
 firebase-admin-key.json
 firebase-service-account.json
+*firebase-adminsdk*.json
 
 npm-debug.log*
 yarn-debug.log*
