@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const http = require('http');
 const socketIo = require('socket.io');
+const path = require('path');
 require('dotenv').config();
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs'); // Ensure you have bcryptjs installed for password hashing
@@ -10,16 +11,23 @@ const User = require('./models/User'); // Assuming you have a User model
 
 const app = express();
 const server = http.createServer(app);
+
+// Configure allowed origins for production and development
+const allowedOrigins = process.env.ALLOWED_ORIGINS 
+  ? process.env.ALLOWED_ORIGINS.split(',')
+  : ["http://localhost:3000", "http://localhost:3002", "http://localhost:3003"];
+
 const io = socketIo(server, {
   cors: {
-    origin: ["http://localhost:3000", "http://localhost:3002", "http://localhost:3003"],
-    methods: ["GET", "POST"]
+    origin: allowedOrigins,
+    methods: ["GET", "POST"],
+    credentials: true
   }
 });
 
 // Middleware
 app.use(cors({
-  origin: ["http://localhost:3000", "http://localhost:3002", "http://localhost:3003"],
+  origin: allowedOrigins,
   credentials: true
 }));
 app.use(express.json());
@@ -249,6 +257,17 @@ app.use('/api/messages', require('./routes/messageRoutes'));
 app.use('/api/sessions', require('./routes/sessionRoutes'));
 app.use('/api/progress', require('./routes/progressRoutes'));
 app.use('/api/ai', require('./routes/aiRoutes'));
+
+// Serve static files from React app in production
+if (process.env.NODE_ENV === 'production') {
+  // Serve static files from the React app
+  app.use(express.static(path.join(__dirname, 'build')));
+  
+  // Handle React routing, return all requests to React app
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, 'build', 'index.html'));
+  });
+}
 
 // Start server
 const PORT = process.env.PORT || 3001;

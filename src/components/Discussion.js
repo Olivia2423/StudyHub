@@ -51,7 +51,8 @@ const Discussion = () => {
   useEffect(() => {
     if (groupId && currentUser && isOnline) {
       // Initialize socket connection
-      socketRef.current = io('http://localhost:3001');
+      const socketUrl = process.env.REACT_APP_SOCKET_URL || process.env.REACT_APP_API_URL?.replace('/api', '') || 'http://localhost:3001';
+      socketRef.current = io(socketUrl);
       const joinData = {
         groupId,
         userId: currentUser.uid,
@@ -739,7 +740,7 @@ const Discussion = () => {
                           {attachment.fileType === 'image' ? (
                             <div>
                               <img 
-                                src={`http://localhost:3001${attachment.filePath}`}
+                                src={`${process.env.REACT_APP_API_URL?.replace('/api', '') || 'http://localhost:3001'}${attachment.filePath}`}
                                 alt={attachment.originalName}
                                 style={{ 
                                   maxWidth: '300px', 
@@ -747,7 +748,7 @@ const Discussion = () => {
                                   borderRadius: '8px',
                                   cursor: 'pointer'
                                 }}
-                                onClick={() => window.open(`http://localhost:3001${attachment.filePath}`, '_blank')}
+                                onClick={() => window.open(`${process.env.REACT_APP_API_URL?.replace('/api', '') || 'http://localhost:3001'}${attachment.filePath}`, '_blank')}
                               />
                               <div className="text-muted small mt-1">
                                 📷 {attachment.originalName}
@@ -769,7 +770,7 @@ const Discussion = () => {
                               <Button
                                 variant="outline-primary"
                                 size="sm"
-                                onClick={() => window.open(`http://localhost:3001${attachment.filePath}`, '_blank')}
+                                onClick={() => window.open(`${process.env.REACT_APP_API_URL?.replace('/api', '') || 'http://localhost:3001'}${attachment.filePath}`, '_blank')}
                               >
                                 Download
                               </Button>

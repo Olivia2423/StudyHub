@@ -59,7 +59,8 @@ const GroupDetails = () => {
 
     // Setup Socket.IO for real-time updates
     if (groupId && currentUser) {
-      socketRef.current = io("http://localhost:3001");
+      const socketUrl = process.env.REACT_APP_SOCKET_URL || process.env.REACT_APP_API_URL?.replace('/api', '') || 'http://localhost:3001';
+      socketRef.current = io(socketUrl);
 
       const joinData = {
         groupId,

@@ -14,7 +14,8 @@ async function loadProgressFromAPI(currentUser) {
   try {
     if (!currentUser) return null;
     
-    const response = await fetch('http://localhost:3001/api/progress/', {
+    const apiUrl = process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
+    const response = await fetch(`${apiUrl}/progress/`, {
       headers: {
         Authorization: `Bearer ${await currentUser.getIdToken()}`,
       },
@@ -35,7 +36,8 @@ async function saveProgressToAPI(progress, currentUser) {
   try {
     if (!currentUser) return false;
     
-    const response = await fetch('http://localhost:3001/api/progress/', {
+    const apiUrl = process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
+    const response = await fetch(`${apiUrl}/progress/`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -55,7 +57,8 @@ async function logSessionToAPI(minutes, currentUser) {
   try {
     if (!currentUser) return false;
     
-    const response = await fetch('http://localhost:3001/api/progress/log-session', {
+    const apiUrl = process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
+    const response = await fetch(`${apiUrl}/progress/log-session`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -110,7 +113,8 @@ const Progress = () => {
       
       // Load rating
       try {
-        const ratingRes = await fetch('http://localhost:3001/api/progress/rating', {
+        const apiUrl = process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
+        const ratingRes = await fetch(`${apiUrl}/progress/rating`, {
           headers: {
             Authorization: `Bearer ${await currentUser.getIdToken()}`,
           },
@@ -125,7 +129,8 @@ const Progress = () => {
       
       // Load leaderboard
       try {
-        const lbRes = await fetch('http://localhost:3001/api/progress/leaderboard?limit=10', {
+        const apiUrl = process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
+        const lbRes = await fetch(`${apiUrl}/progress/leaderboard?limit=10`, {
           headers: {
             Authorization: `Bearer ${await currentUser.getIdToken()}`,
           },
@@ -201,12 +206,13 @@ const Progress = () => {
       
       // Reload rating and leaderboard after logging session
       try {
-        const ratingRes = await fetch('http://localhost:3001/api/progress/rating', {
+        const apiUrl = process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
+        const ratingRes = await fetch(`${apiUrl}/progress/rating`, {
           headers: { Authorization: `Bearer ${await currentUser.getIdToken()}` },
         });
         if (ratingRes.ok) setRating(await ratingRes.json());
         
-        const lbRes = await fetch('http://localhost:3001/api/progress/leaderboard?limit=10', {
+        const lbRes = await fetch(`${apiUrl}/progress/leaderboard?limit=10`, {
           headers: { Authorization: `Bearer ${await currentUser.getIdToken()}` },
         });
         if (lbRes.ok) {
